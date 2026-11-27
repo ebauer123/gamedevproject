@@ -14,8 +14,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if bounce_scale > 1.0:
 		bounce_scale = lerpf(bounce_scale, 1.0, delta * 8.0)
-		if pad_mesh:
-			pad_mesh.scale = Vector3(1.0 / bounce_scale, bounce_scale, 1.0 / bounce_scale)
+		var bounce_vec := Vector3(1.0 / bounce_scale, bounce_scale, 1.0 / bounce_scale)
+		var art_model := get_node_or_null("ArtModel") as Node3D
+		if art_model:
+			art_model.scale = bounce_vec
+		elif pad_mesh:
+			pad_mesh.scale = bounce_vec
 
 func _on_body_entered(body: Node3D) -> void:
 	if body is CharacterBody3D and body.has_method("launch_upward"):
