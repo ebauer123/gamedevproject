@@ -1,63 +1,167 @@
 extends Node
 
-# Procedural Sound Effect Generator and Player (Mirror's Edge / Grounded Parkour Style)
-# Synthesizes realistic grounded parkour sounds: footsteps, cloth whooshes, rolls, mantles, grunts, and wind.
+# Sound Manager (Mirror's Edge Rooftop Parkour)
+#
+# Plays the real recordings gathered in res://sfxs/ and keeps the same
+# play(sound_name, pitch_scale, volume_db) API the rest of the game already uses,
+# so player.gd, collectible.gd, checkpoint.gd, etc. work unchanged.
+#
+# A few abstract feedback cues that have no recorded asset (checkpoint, victory,
+# coin, boost, crumble) are still synthesised so they never go silent.
+
+const POOL_SIZE: int = 16
+
+# Recorded banks. Each entry is scanned at load time:
+#   "dirs"        - folders to scan (non-recursively) for .mp3/.wav/.ogg files
+#   "include"     - keep only files whose name contains one of these substrings
+#   "exclude"     - drop files whose name contains one of these substrings
+#   "max_seconds" - trim long multi-effect compilation files to a short hit
+#   "volume_db"   - a fixed gain added to every play() call for this sound
+# Add or drop files in the folders and they are picked up automatically.
+const FILE_BANKS: Dictionary = {
+	"step":        {"dirs": ["res://sfxs/Walking"], "include": ["walking_on_stone_or_concrete_ground"], "exclude": ["footsteps_"]},
+	"run_step":    {"dirs": ["res://sfxs/Running"], "include": ["on_hard_ground_road_concrete"], "exclude": ["footsteps_"]},
+	"jump":        {"dirs": ["res://sfxs/Jumping"]},
+	"land_soft":   {"dirs": ["res://sfxs/Landing"], "include": ["zapsplat"]},
+	"land_hard":   {"dirs": ["res://sfxs/zapsplat_pack_leather_sneaker_footsteps_mp3"], "include": ["stomp_hard_step"]},
+	"roll":        {"dirs": ["res://sfxs/Rolling"], "volume_db": -7},
+	"slide":       {"dirs": ["res://sfxs/Sliding"], "volume_db": -10},
+	"wall_hit":    {"dirs": ["res://sfxs/Running"], "include": ["on_hard_ground_road_concrete"], "exclude": ["footsteps_"]},
+	"springboard": {"dirs": ["res://sfxs/Jumping"]},
+	"grab":        {"dirs": ["res://sfxs/Hand Contact Sound"], "max_seconds": 0.6, "volume_db": 3.0},
+	"mantle":      {"dirs": ["res://sfxs/Hand Contact Sound"], "max_seconds": 1.0, "volume_db": 3.0},
+}
 
 var players: Array[AudioStreamPlayer] = []
-const POOL_SIZE: int = 10
-var sounds: Dictionary = {}
+
+var _banks: Dictionary = {}         # sound_name -> Array[String] of file paths
+var _stream_cache: Dictionary = {}  # path -> AudioStream
+var _last_pick: Dictionary = {}     # sound_name -> int (avoid immediate repeats)
+var _fallback: Dictionary = {}      # sound_name -> AudioStream (procedural)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in range(POOL_SIZE):
-		var p = AudioStreamPlayer.new()
+		var p := AudioStreamPlayer.new()
 		add_child(p)
 		players.append(p)
-	
-	_generate_all_sounds()
+	_build_banks()
+	_build_fallbacks()
 
-func _generate_all_sounds() -> void:
-	sounds["step"] = _create_step_sfx()
-	sounds["jump"] = _create_jump_sfx()
-	sounds["land_soft"] = _create_land_soft_sfx()
-	sounds["land_hard"] = _create_land_hard_sfx()
-	sounds["roll"] = _create_roll_sfx()
-	sounds["grab"] = _create_grab_sfx()
-	sounds["mantle"] = _create_mantle_sfx()
-	sounds["wall_hit"] = _create_wall_hit_sfx()
-	sounds["slide"] = _create_slide_sfx()
-	sounds["springboard"] = _create_springboard_sfx()
-	sounds["checkpoint"] = _create_checkpoint_sfx()
-	sounds["victory"] = _create_victory_sfx()
+func _build_banks() -> void:
+	for sound_name in FILE_BANKS:
+		var cfg: Dictionary = FILE_BANKS[sound_name]
+		var files: Array[String] = []
+		for dir in cfg.get("dirs", []):
+			files.append_array(_scan_dir(dir, cfg.get("include", []), cfg.get("exclude", [])))
+		if files.is_empty():
+			push_warning("SoundManager: no audio files found for '%s'" % sound_name)
+		_banks[sound_name] = files
+
+func _scan_dir(dir_path: String, include: Array, exclude: Array) -> Array[String]:
+	var out: Array[String] = []
+	var da := DirAccess.open(dir_path)
+	if da == null:
+		push_warning("SoundManager: cannot open folder " + dir_path)
+		return out
+	da.list_dir_begin()
+	var f := da.get_next()
+	while f != "":
+		if not da.current_is_dir() and f.get_extension().to_lower() in ["mp3", "wav", "ogg"]:
+			var low := f.to_lower()
+			var ok := include.is_empty()
+			for s in include:
+				if low.contains((s as String).to_lower()):
+					ok = true
+					break
+			if ok:
+				for s in exclude:
+					if low.contains((s as String).to_lower()):
+						ok = false
+						break
+			if ok:
+				out.append(dir_path.path_join(f))
+		f = da.get_next()
+	da.list_dir_end()
+	out.sort()
+	return out
 
 func play(sound_name: String, pitch_scale: float = 1.0, volume_db: float = 0.0) -> void:
-	if not sounds.has(sound_name):
+	var stream := _pick_stream(sound_name)
+	if stream == null:
 		return
+	var cfg: Dictionary = FILE_BANKS.get(sound_name, {})
+	var vol := volume_db + float(cfg.get("volume_db", 0.0))
+	var max_seconds := float(cfg.get("max_seconds", 0.0))
+	if max_seconds > 0.0:
+		_play_trimmed(stream, pitch_scale, vol, max_seconds)
+	else:
+		var p := _free_player()
+		p.stream = stream
+		p.pitch_scale = pitch_scale
+		p.volume_db = vol
+		p.play()
+
+func _pick_stream(sound_name: String) -> AudioStream:
+	if _banks.has(sound_name) and not (_banks[sound_name] as Array).is_empty():
+		var bank: Array = _banks[sound_name]
+		var idx := 0
+		if bank.size() > 1:
+			idx = randi() % bank.size()
+			if idx == int(_last_pick.get(sound_name, -1)):
+				idx = (idx + 1) % bank.size()
+		_last_pick[sound_name] = idx
+		return _load_stream(bank[idx])
+	if _fallback.has(sound_name):
+		return _fallback[sound_name]
+	return null
+
+func _load_stream(path: String) -> AudioStream:
+	if _stream_cache.has(path):
+		return _stream_cache[path]
+	var s := load(path) as AudioStream
+	_stream_cache[path] = s
+	return s
+
+func _free_player() -> AudioStreamPlayer:
 	for p in players:
 		if not p.playing:
-			p.stream = sounds[sound_name]
-			p.pitch_scale = pitch_scale
-			p.volume_db = volume_db
-			p.play()
-			return
-	var p = players[0]
-	p.stream = sounds[sound_name]
+			return p
+	return players[0]
+
+# Plays a short window of a longer file (used for multi-effect compilation SFX).
+func _play_trimmed(stream: AudioStream, pitch_scale: float, volume_db: float, max_seconds: float) -> void:
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
 	p.pitch_scale = pitch_scale
 	p.volume_db = volume_db
+	add_child(p)
 	p.play()
+	var cut := max_seconds / maxf(pitch_scale, 0.01)
+	await get_tree().create_timer(cut).timeout
+	if is_instance_valid(p):
+		p.stop()
+		p.queue_free()
+
+# --- Procedural fallback for cues with no recorded asset ---
+
+func _build_fallbacks() -> void:
+	_fallback["checkpoint"] = _tone(880.0, 0.35, 0.35, [1320.0])
+	_fallback["coin"] = _tone(1180.0, 0.12, 0.4, [1760.0])
+	_fallback["boost"] = _tone(220.0, 0.28, 0.45, [330.0, 660.0])
+	_fallback["crumble"] = _noise(0.3, 0.45)
+	_fallback["victory"] = _victory_tone()
 
 func _build_wav(samples: PackedFloat32Array, rate: int = 22050) -> AudioStreamWAV:
-	var wav = AudioStreamWAV.new()
+	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = rate
 	wav.stereo = false
-	
-	var data = PackedByteArray()
+	var data := PackedByteArray()
 	data.resize(samples.size() * 2)
-	var idx = 0
+	var idx := 0
 	for s in samples:
-		var clamped = clampf(s, -1.0, 1.0)
-		var val = int(clamped * 32767.0)
+		var val := int(clampf(s, -1.0, 1.0) * 32767.0)
 		if val < 0:
 			val += 65536
 		data[idx] = val & 0xFF
@@ -66,178 +170,37 @@ func _build_wav(samples: PackedFloat32Array, rate: int = 22050) -> AudioStreamWA
 	wav.data = data
 	return wav
 
-# Footstep on rooftop concrete / metal
-func _create_step_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.08
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
+func _tone(freq: float, duration: float, amp: float, overtones: Array = []) -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(rate * duration)
+	var samples := PackedFloat32Array()
 	samples.resize(count)
 	for i in range(count):
-		var t = float(i) / count
-		var env = pow(1.0 - t, 3.0)
-		var noise = randf() * 2.0 - 1.0
-		var thump = sin(t * TAU * 110.0) * 0.6
-		samples[i] = (noise * 0.4 + thump) * env * 0.35
+		var t := float(i) / count
+		var v := sin(t * TAU * freq)
+		for o in overtones:
+			v += sin(t * TAU * float(o)) * 0.4
+		samples[i] = v * pow(1.0 - t, 1.5) * amp
 	return _build_wav(samples, rate)
 
-# Leg push jump take-off
-func _create_jump_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.12
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
+func _noise(duration: float, amp: float) -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(rate * duration)
+	var samples := PackedFloat32Array()
 	samples.resize(count)
 	for i in range(count):
-		var t = float(i) / count
-		var env = sin(t * PI)
-		var whoosh = (randf() * 2.0 - 1.0) * 0.3 + sin(t * TAU * 140.0) * 0.7
-		samples[i] = whoosh * env * 0.4
+		var t := float(i) / count
+		samples[i] = (randf() * 2.0 - 1.0) * pow(1.0 - t, 2.0) * amp
 	return _build_wav(samples, rate)
 
-# Soft landing
-func _create_land_soft_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.14
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
+func _victory_tone() -> AudioStreamWAV:
+	var rate := 22050
+	var duration := 0.9
+	var count := int(rate * duration)
+	var samples := PackedFloat32Array()
 	samples.resize(count)
 	for i in range(count):
-		var t = float(i) / count
-		var env = pow(1.0 - t, 2.5)
-		var low = sin(t * TAU * 80.0) * 0.8
-		var grit = (randf() * 2.0 - 1.0) * 0.3
-		samples[i] = (low + grit) * env * 0.5
-	return _build_wav(samples, rate)
-
-# Hard landing stun / slam
-func _create_land_hard_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.28
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	for i in range(count):
-		var t = float(i) / count
-		var env = pow(1.0 - t, 1.8)
-		var impact = sin(t * TAU * 60.0) * 0.9 + sin(t * TAU * 120.0) * 0.4
-		var crunch = (randf() * 2.0 - 1.0) * 0.5
-		samples[i] = (impact + crunch) * env * 0.65
-	return _build_wav(samples, rate)
-
-# Smooth parkour roll whoosh
-func _create_roll_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.45
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	var filter = 0.0
-	for i in range(count):
-		var t = float(i) / count
-		var env = sin(t * PI)
-		var noise = randf() * 2.0 - 1.0
-		filter = lerpf(filter, noise, 0.15)
-		var body_sweep = sin(pow(t, 0.8) * TAU * 95.0) * 0.5
-		samples[i] = (filter * 0.6 + body_sweep) * env * 0.45
-	return _build_wav(samples, rate)
-
-# Hand slapping a ledge to hang
-func _create_grab_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.15
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	for i in range(count):
-		var t = float(i) / count
-		var env = pow(1.0 - t, 2.0)
-		var slap = (randf() * 2.0 - 1.0) * 0.6 + sin(t * TAU * 160.0) * 0.5
-		samples[i] = slap * env * 0.55
-	return _build_wav(samples, rate)
-
-# Pulling up / mantling over a wall
-func _create_mantle_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.25
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	for i in range(count):
-		var t = float(i) / count
-		var env = sin(t * PI)
-		var effort = (randf() * 2.0 - 1.0) * 0.35 + sin(t * TAU * 100.0) * 0.5
-		samples[i] = effort * env * 0.4
-	return _build_wav(samples, rate)
-
-# Kicking off a wall (wallrun kick or tic-tac climb)
-func _create_wall_hit_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.12
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	for i in range(count):
-		var t = float(i) / count
-		var env = pow(1.0 - t, 2.5)
-		var impact = sin(t * TAU * 130.0) * 0.7 + (randf() * 2.0 - 1.0) * 0.4
-		samples[i] = impact * env * 0.5
-	return _build_wav(samples, rate)
-
-# Sliding on concrete / rooftop gravel
-func _create_slide_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.35
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	var f = 0.0
-	for i in range(count):
-		var t = float(i) / count
-		var env = sin(t * PI)
-		var n = randf() * 2.0 - 1.0
-		f = lerpf(f, n, 0.22)
-		samples[i] = f * env * 0.4
-	return _build_wav(samples, rate)
-
-# Springboard off an AC unit or vault box
-func _create_springboard_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.16
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	for i in range(count):
-		var t = float(i) / count
-		var env = pow(1.0 - t, 2.0)
-		var metal = sin(t * TAU * 280.0) * 0.6 + sin(t * TAU * 140.0) * 0.5
-		samples[i] = metal * env * 0.5
-	return _build_wav(samples, rate)
-
-# Clean, subtle checkpoint chime
-func _create_checkpoint_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.35
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	for i in range(count):
-		var t = float(i) / count
-		var env = pow(1.0 - t, 1.5)
-		var wave = sin(t * TAU * 880.0) * 0.5 + sin(t * TAU * 1320.0) * 0.3
-		samples[i] = wave * env * 0.35
-	return _build_wav(samples, rate)
-
-# Victory chime
-func _create_victory_sfx() -> AudioStreamWAV:
-	var rate = 22050
-	var duration = 0.9
-	var count = int(rate * duration)
-	var samples = PackedFloat32Array()
-	samples.resize(count)
-	for i in range(count):
-		var t = float(i) / count
-		var freq = 659.25 if t < 0.25 else (880.0 if t < 0.5 else 1318.51)
-		var env = (1.0 - t * 0.5) * 0.4
-		samples[i] = sin(t * TAU * freq) * env
+		var t := float(i) / count
+		var freq := 659.25 if t < 0.25 else (880.0 if t < 0.5 else 1318.51)
+		samples[i] = sin(t * TAU * freq) * (1.0 - t * 0.5) * 0.4
 	return _build_wav(samples, rate)

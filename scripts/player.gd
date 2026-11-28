@@ -553,7 +553,9 @@ func _process_footsteps(delta: float, speed: float) -> void:
 		step_distance_accum = 0.0
 		var sm = get_node_or_null("/root/SoundManager")
 		if sm:
-			sm.play("step", randf_range(0.9, 1.1), -4.0)
+			# Walking uses the gentle footstep bank, running uses the harder-hitting one.
+			var bank = "run_step" if speed > jog_speed else "step"
+			sm.play(bank, randf_range(0.95, 1.05), -4.0)
 
 func _set_crouch_height(crouching: bool) -> void:
 	var target_h = 1.0 if crouching else 1.8
