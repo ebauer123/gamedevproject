@@ -169,6 +169,8 @@ func _physics_process(delta: float) -> void:
 
 # --- STATE: GROUND ---
 func _state_ground(delta: float) -> void:
+	_set_crouch_height(false)
+
 	if not is_on_floor():
 		current_state = State.AIR
 		apex_y = global_position.y
@@ -223,6 +225,7 @@ func _state_ground(delta: float) -> void:
 
 # --- STATE: AIR ---
 func _state_air(delta: float) -> void:
+	_set_crouch_height(false)
 	coyote_timer = maxf(0.0, coyote_timer - delta)
 	apex_y = maxf(apex_y, global_position.y)
 
@@ -307,6 +310,9 @@ func _state_wallrun_horizontal(delta: float) -> void:
 	velocity.z = wall_forward.z * (max_sprint_speed * 1.05)
 
 	move_and_slide()
+	
+	var wallrun_speed := max_sprint_speed * 1.05
+	_process_footsteps(delta, wallrun_speed, "wallrun_step")
 
 	# Wall jump off
 	if jump_buffer_timer > 0.0:
@@ -332,6 +338,10 @@ func _state_wallrun_vertical(delta: float) -> void:
 	velocity.y -= gravity * 0.6 * delta
 
 	move_and_slide()
+	
+	var climb_speed := absf(velocity.y)
+	if climb_speed > 0.5:
+		_process_footsteps(delta, climb_speed, "wallrun_step")
 
 	# Check if we can grab a ledge at the top
 	if _check_ledge_grab():
@@ -453,6 +463,7 @@ func _check_horizontal_wallrun() -> bool:
 		wallrun_timer = 1.3
 		wallrun_normal = normal
 		wallrun_side = -1.0 if left else 1.0
+		step_distance_accum = 0.0 # Prevents immediate overlap with wall_hit
 		velocity.y = maxf(velocity.y, 1.5)
 		var sm = get_node_or_null("/root/SoundManager")
 		if sm:
@@ -463,6 +474,7 @@ func _check_horizontal_wallrun() -> bool:
 func _start_vertical_wallrun() -> void:
 	current_state = State.WALLRUN_VERTICAL
 	wallrun_timer = 0.45
+	step_distance_accum = 0.0 # Prevents immediate overlap with wall_hit
 	velocity.y = 6.2
 	var sm = get_node_or_null("/root/SoundManager")
 	if sm:
@@ -546,20 +558,20 @@ func _handle_landing() -> void:
 	if impact > 3.0 and sm:
 		sm.play("land_soft", randf_range(0.95, 1.05))
 
-func _process_footsteps(delta: float, speed: float) -> void:
+func _process_footsteps(delta: float, speed: float, sound_override: String = "") -> void:
 	step_distance_accum += speed * delta
-	var step_interval = 1.8 if speed > jog_speed else 1.3
+	var step_interval := 1.8 if speed > jog_speed else 1.3
 	if step_distance_accum >= step_interval:
 		step_distance_accum = 0.0
 		var sm = get_node_or_null("/root/SoundManager")
 		if sm:
 			# Walking uses the gentle footstep bank, running uses the harder-hitting one.
-			var bank = "run_step" if speed > jog_speed else "step"
+			var bank := sound_override if not sound_override.is_empty() else ("run_step" if speed > jog_speed else "step")
 			sm.play(bank, randf_range(0.95, 1.05), -4.0)
 
 func _set_crouch_height(crouching: bool) -> void:
-	var target_h = 1.0 if crouching else 1.8
-	var target_head_y = 0.75 if crouching else base_head_y
+	var target_h = 0.8 if crouching else 1.8
+	var target_head_y = 0.55 if crouching else base_head_y
 
 	if collision_shape and collision_shape.shape is CapsuleShape3D:
 		var cap = collision_shape.shape as CapsuleShape3D
@@ -579,9 +591,9 @@ func _update_camera_and_hud(delta: float) -> void:
 		camera.position.y = lerpf(camera.position.y, 0.0, delta * 10.0)
 
 	# Camera Roll Tilt
-	var target_roll = 0.0
+	var target_roll := 0.0
 	if current_state == State.WALLRUN_HORIZONTAL:
-		target_roll = -wallrun_side * deg_to_rad(14.0)
+		target_roll = wallrun_side * deg_to_rad(14.0)
 	camera_roll = lerpf(camera_roll, target_roll, delta * 8.0)
 	if current_state != State.ROLLING:
 		camera.rotation.z = camera_roll

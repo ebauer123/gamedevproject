@@ -20,13 +20,14 @@ const POOL_SIZE: int = 16
 # Add or drop files in the folders and they are picked up automatically.
 const FILE_BANKS: Dictionary = {
 	"step":        {"dirs": ["res://sfxs/Walking"], "include": ["walking_on_stone_or_concrete_ground"], "exclude": ["footsteps_"]},
-	"run_step":    {"dirs": ["res://sfxs/Running"], "include": ["on_hard_ground_road_concrete"], "exclude": ["footsteps_"]},
+	"run_step":    {"dirs": ["res://sfxs/Running"], "include": ["on_hard_ground_road_concrete"], "exclude": ["footsteps_"], "volume_db": -2},
+	"wallrun_step":{"dirs": ["res://sfxs/Running"], "include": ["on_hard_ground_road_concrete"], "exclude": ["footsteps_"], "volume_db": -12},
 	"jump":        {"dirs": ["res://sfxs/Jumping"]},
 	"land_soft":   {"dirs": ["res://sfxs/Landing"], "include": ["zapsplat"]},
 	"land_hard":   {"dirs": ["res://sfxs/zapsplat_pack_leather_sneaker_footsteps_mp3"], "include": ["stomp_hard_step"]},
 	"roll":        {"dirs": ["res://sfxs/Rolling"], "volume_db": -7},
 	"slide":       {"dirs": ["res://sfxs/Sliding"], "volume_db": -10},
-	"wall_hit":    {"dirs": ["res://sfxs/Running"], "include": ["on_hard_ground_road_concrete"], "exclude": ["footsteps_"]},
+	"wall_hit":    {"dirs": ["res://sfxs/Running"], "include": ["on_hard_ground_road_concrete"], "exclude": ["footsteps_"], "volume_db": +2},
 	"springboard": {"dirs": ["res://sfxs/Jumping"]},
 	"grab":        {"dirs": ["res://sfxs/Hand Contact Sound"], "max_seconds": 0.6, "volume_db": 3.0},
 	"mantle":      {"dirs": ["res://sfxs/Hand Contact Sound"], "max_seconds": 1.0, "volume_db": 3.0},
