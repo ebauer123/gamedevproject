@@ -1,47 +1,46 @@
-[gd_scene load_steps=3 format=3 uid="uid://player_parkour_001"]
+[gd_scene format=3 uid="uid://ngeovvyulymo"]
 
-[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://cxwu7yefr8vy5" path="res://scripts/player.gd" id="1_player"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 radius = 0.4
 height = 1.8
 
-[node name="Player" type="CharacterBody3D"]
+[node name="Player" type="CharacterBody3D" unique_id=1230377151]
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("1_player")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=648324085]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_1")
 
-[node name="Head" type="Node3D" parent="."]
+[node name="Head" type="Node3D" parent="." unique_id=1918314481]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
 
-[node name="Camera3D" type="Camera3D" parent="Head"]
+[node name="Camera3D" type="Camera3D" parent="Head" unique_id=1530077384]
 current = true
-fov = 75.0
 
-[node name="RayWallLeft" type="RayCast3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+[node name="RayWallLeft" type="RayCast3D" parent="." unique_id=230946159]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 target_position = Vector3(-0.85, 0, 0)
 
-[node name="RayWallRight" type="RayCast3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+[node name="RayWallRight" type="RayCast3D" parent="." unique_id=1608318936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 target_position = Vector3(0.85, 0, 0)
 
-[node name="RayWallFront" type="RayCast3D" parent="."]
+[node name="RayWallFront" type="RayCast3D" parent="." unique_id=1287712912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 target_position = Vector3(0, 0, -0.85)
 
-[node name="RayChest" type="RayCast3D" parent="."]
+[node name="RayChest" type="RayCast3D" parent="." unique_id=52083367]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 target_position = Vector3(0, 0, -0.85)
 
-[node name="RayHeadClear" type="RayCast3D" parent="."]
+[node name="RayHeadClear" type="RayCast3D" parent="." unique_id=349528173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
 target_position = Vector3(0, 0, -0.85)
 
-[node name="RayVaultDown" type="RayCast3D" parent="."]
+[node name="RayVaultDown" type="RayCast3D" parent="." unique_id=26734153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, -0.7)
 target_position = Vector3(0, -1.4, 0)
