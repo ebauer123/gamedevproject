@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/finish_goal.tscn" id="10_exit"]
 [ext_resource type="PackedScene" path="res://art/rooftop_art.tscn" id="11_art"]
 [ext_resource type="PackedScene" path="res://scenes/portal.tscn" id="12_portal"]
+[ext_resource type="PackedScene" path="res://scenes/rooftop_bulkhead.tscn" id="13_bulkhead"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_runner"]
 sky_top_color = Color(0.24, 0.58, 0.95, 1)
@@ -322,3 +323,21 @@ outline_size = 4
 pixel_size = 0.0037
 font_size = 58
 text = "PORTAL LINK"
+
+[node name="RooftopBulkhead1" parent="." instance=ExtResource("13_bulkhead")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, 0, -1.6)
+
+[node name="RooftopBulkhead2" parent="." instance=ExtResource("13_bulkhead")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 1, -24.5)
+
+[node name="RooftopBulkhead3" parent="." instance=ExtResource("13_bulkhead")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 4.2, -35.5)
+
+[node name="RooftopBulkhead4" parent="." instance=ExtResource("13_bulkhead")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 4.2, -60.5)
+
+[node name="RooftopBulkhead5" parent="." instance=ExtResource("13_bulkhead")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 4, -95)
+
+[node name="RooftopBulkhead6" parent="." instance=ExtResource("13_bulkhead")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 6, -112)

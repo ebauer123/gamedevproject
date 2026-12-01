@@ -10,6 +10,9 @@ const PORTAL_SCENE := preload("res://scenes/portal.tscn")
 const FIELD_SHADER := preload("res://art/shaders/portal_field.gdshader")
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const PLAYER_SCRIPT := preload("res://scripts/player.gd")
+const PORTAL_MODEL := preload("res://art/models/portal_cyan.glb")
+const BULKHEAD_SCENE := preload("res://scenes/rooftop_bulkhead.tscn")
+const LEVEL_SCENE := preload("res://scenes/main.tscn")
 
 const WALL_EAST := Vector3(-1.0, 0.0, 0.0)
 
@@ -114,3 +117,95 @@ func test_player_exposes_the_portal_exit_hook() -> void:
 	assert(declared.has(&"portal_exit"),
 		"player.gd must expose portal_exit(arrival, yaw, velocity) for Portal._travel")
 	assert(declared.has(&"teleport_to"), "player.gd should keep teleport_to for respawns")
+
+
+# --- portal-sized walls ------------------------------------------------------
+
+func test_fit_bounds_match_the_portal_frame() -> void:
+	# The gun refuses a wall the frame would stick out of, so these bounds have to
+	# track the art exactly: too small and portals still overhang, too large and
+	# walls that could hold a portal are wrongly refused.
+	var model := PORTAL_MODEL.instantiate() as Node3D
+	var frame := model.find_child("CyanFrame", true, false) as MeshInstance3D
+	var has_frame := frame != null
+	var half_width := 0.0
+	var half_height := 0.0
+	if has_frame:
+		var box := frame.get_aabb()
+		half_width = maxf(absf(box.position.x), absf(box.end.x))
+		half_height = maxf(absf(box.position.y), absf(box.end.y))
+	model.free()
+	assert(has_frame, "portal_cyan.glb should provide CyanFrame")
+	assert(Portal.FIT_HALF_WIDTH >= half_width,
+		"fit half width %f must cover the frame's %f" % [Portal.FIT_HALF_WIDTH, half_width])
+	assert(Portal.FIT_HALF_HEIGHT >= half_height,
+		"fit half height %f must cover the frame's %f" % [Portal.FIT_HALF_HEIGHT, half_height])
+	assert(Portal.FIT_HALF_WIDTH <= half_width + 0.02,
+		"fit half width %f is looser than the frame's %f" % [Portal.FIT_HALF_WIDTH, half_width])
+	assert(Portal.FIT_HALF_HEIGHT <= half_height + 0.02,
+		"fit half height %f is looser than the frame's %f" % [Portal.FIT_HALF_HEIGHT, half_height])
+
+
+func test_bulkhead_faces_hold_a_portal() -> void:
+	var block := BULKHEAD_SCENE.instantiate()
+	var shape := block.get_node_or_null("BodyCollision") as CollisionShape3D
+	var has_box := shape != null and shape.shape is BoxShape3D
+	var size := (shape.shape as BoxShape3D).size if has_box else Vector3.ZERO
+	block.free()
+	assert(has_box, "the bulkhead needs a solid BoxShape3D body")
+	var need_width := 2.0 * Portal.FIT_HALF_WIDTH
+	var need_height := 2.0 * Portal.FIT_HALF_HEIGHT
+	assert(size.x >= need_width, "the wide face is %f across, a portal needs %f" % [size.x, need_width])
+	assert(size.z >= need_width, "the flank face is %f across, a portal needs %f" % [size.z, need_width])
+	assert(size.y >= need_height, "the wall is %f tall, a portal needs %f" % [size.y, need_height])
+
+
+func test_level_seats_every_portal_wall_on_a_rooftop() -> void:
+	var level := LEVEL_SCENE.instantiate() as Node3D
+	var rooftops := _rooftop_bounds(level)
+	var problems := PackedStringArray()
+	var placed := 0
+	for child in level.get_children():
+		if not String(child.name).begins_with("RooftopBulkhead"):
+			continue
+		placed += 1
+		var block := child as Node3D
+		var shape := block.get_node_or_null("BodyCollision") as CollisionShape3D
+		var box_size := (shape.shape as BoxShape3D).size
+		# The instance sits directly under the level root, so its own transform is
+		# already world space.
+		var world: AABB = block.transform * shape.transform * AABB(-box_size * 0.5, box_size)
+		var block_rect := Rect2(world.position.x, world.position.z, world.size.x, world.size.z).grow(-0.01)
+		var seated := false
+		for roof in rooftops:
+			if absf(world.position.y - float(roof["top"])) > 0.02:
+				continue
+			if (roof["rect"] as Rect2).encloses(block_rect):
+				seated = true
+				break
+		if not seated:
+			problems.append("%s at %s" % [block.name, block.transform.origin])
+	level.free()
+	assert(placed > 0, "the level should place portal walls")
+	assert(problems.is_empty(),
+		"portal walls must sit flush inside a rooftop, these do not: %s" % "; ".join(problems))
+
+
+## Every box collider on the level keyed by the top of its collider, used to check
+## the portal walls are seated on a roof deck rather than floating or overhanging.
+func _rooftop_bounds(level: Node3D) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for child in level.get_children():
+		if not child is StaticBody3D:
+			continue
+		var shape := child.get_node_or_null("Collision") as CollisionShape3D
+		if shape == null or not shape.shape is BoxShape3D:
+			continue
+		var box_size := (shape.shape as BoxShape3D).size
+		var world: AABB = child.transform * shape.transform * AABB(-box_size * 0.5, box_size)
+		out.append({
+			"name": String(child.name),
+			"top": world.position.y + world.size.y,
+			"rect": Rect2(world.position.x, world.position.z, world.size.x, world.size.z),
+		})
+	return out

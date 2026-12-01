@@ -1,0 +1,105 @@
+[gd_scene load_steps=12 format=3 uid="uid://rooftop_bulkhead_001"]
+
+[ext_resource type="Shader" path="res://art/shaders/panel_finish.gdshader" id="1_panel"]
+
+[sub_resource type="BoxShape3D" id="Shape_body"]
+size = Vector3(5.4, 4.8, 3.4)
+
+[sub_resource type="BoxMesh" id="Mesh_body"]
+size = Vector3(5.4, 4.8, 3.4)
+
+[sub_resource type="ShaderMaterial" id="Mat_body"]
+shader = ExtResource("1_panel")
+shader_parameter/base_tone = Color(0.812, 0.847, 0.867, 1)
+shader_parameter/inset_tone = Color(0.353, 0.427, 0.486, 1)
+shader_parameter/glass_facade = false
+shader_parameter/module_size = Vector2(2.6, 2.4)
+shader_parameter/tile_size = Vector2(2.7, 2.7)
+shader_parameter/tile_roughness = 0.39
+
+[sub_resource type="StandardMaterial3D" id="Mat_graphite"]
+albedo_color = Color(0.149, 0.184, 0.22, 1)
+metallic = 0.35
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_light"]
+albedo_color = Color(0.125, 0.839, 0.973, 1)
+emission_enabled = true
+emission = Color(0.125, 0.839, 0.973, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="BoxMesh" id="Mesh_kerb"]
+size = Vector3(5.52, 0.16, 3.52)
+
+[sub_resource type="BoxMesh" id="Mesh_coping"]
+size = Vector3(5.6, 0.24, 3.6)
+
+[sub_resource type="BoxMesh" id="Mesh_post"]
+size = Vector3(0.2, 4.8, 0.2)
+
+[sub_resource type="BoxMesh" id="Mesh_light_wide"]
+size = Vector3(5.02, 0.06, 0.04)
+
+[sub_resource type="BoxMesh" id="Mesh_light_tall"]
+size = Vector3(0.04, 0.06, 3.02)
+
+[node name="RooftopBulkhead" type="StaticBody3D"]
+
+[node name="BodyCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
+shape = SubResource("Shape_body")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
+mesh = SubResource("Mesh_body")
+surface_material_override/0 = SubResource("Mat_body")
+
+[node name="BaseKerb" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("Mesh_kerb")
+surface_material_override/0 = SubResource("Mat_graphite")
+
+[node name="Coping" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.92, 0)
+mesh = SubResource("Mesh_coping")
+surface_material_override/0 = SubResource("Mat_graphite")
+
+[node name="CornerPostFrontLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 2.4, 1.7)
+mesh = SubResource("Mesh_post")
+surface_material_override/0 = SubResource("Mat_graphite")
+
+[node name="CornerPostFrontRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 2.4, 1.7)
+mesh = SubResource("Mesh_post")
+surface_material_override/0 = SubResource("Mat_graphite")
+
+[node name="CornerPostBackLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 2.4, -1.7)
+mesh = SubResource("Mesh_post")
+surface_material_override/0 = SubResource("Mat_graphite")
+
+[node name="CornerPostBackRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 2.4, -1.7)
+mesh = SubResource("Mesh_post")
+surface_material_override/0 = SubResource("Mat_graphite")
+
+[node name="LightBandFront" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, 1.72)
+mesh = SubResource("Mesh_light_wide")
+surface_material_override/0 = SubResource("Mat_light")
+
+[node name="LightBandBack" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4, -1.72)
+mesh = SubResource("Mesh_light_wide")
+surface_material_override/0 = SubResource("Mat_light")
+
+[node name="LightBandLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.72, 4.4, 0)
+mesh = SubResource("Mesh_light_tall")
+surface_material_override/0 = SubResource("Mat_light")
+
+[node name="LightBandRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.72, 4.4, 0)
+mesh = SubResource("Mesh_light_tall")
+surface_material_override/0 = SubResource("Mat_light")

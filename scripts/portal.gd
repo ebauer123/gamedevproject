@@ -33,6 +33,12 @@ const MIN_EXIT_SPEED := 1.5
 const FIELD_COLOR_CYAN := Color("#34dbff")
 const FIELD_COLOR_MAGENTA := Color("#ff43b4")
 
+# Half extents of the finished portal frame (CyanFrame / MagentaFrame in the art),
+# rounded out a few millimetres. PortalGun samples these against the wall it just
+# hit so a portal is only ever anchored where the whole frame fits.
+const FIT_HALF_WIDTH := 0.90
+const FIT_HALF_HEIGHT := 1.365
+
 # Shared by both ends so a body cannot bounce straight back through the pair.
 static var _last_teleport_msec: int = -100000
 

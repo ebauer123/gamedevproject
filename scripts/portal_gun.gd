@@ -20,6 +20,9 @@ const INPUT_ACTION := &"portal_shoot"
 @export var cast_cooldown: float = 0.45
 ## Surfaces steeper than this (floors and ceilings) are not portal surfaces.
 @export var max_surface_slope: float = 0.4
+## How far off the aim surface a fitted corner may land before the wall counts as
+## too short or too broken up to hold a portal.
+@export var fit_plane_tolerance: float = 0.2
 
 var player: CharacterBody3D
 var camera: Camera3D
@@ -59,7 +62,12 @@ func cast() -> bool:
 	var hit := _cast_ray()
 	if hit.is_empty():
 		return false
-	_anchor_portal(hit.position as Vector3, hit.normal as Vector3)
+	var point := hit.position as Vector3
+	var normal := hit.normal as Vector3
+	if not _surface_fits(point, normal):
+		_play_refused()
+		return false
+	_anchor_portal(point, normal)
 	return true
 
 
@@ -96,6 +104,39 @@ func _cast_ray() -> Dictionary:
 	if from.distance_to(hit.position as Vector3) < min_cast_distance:
 		return {}
 	return hit
+
+
+## True when a complete portal frame can lie flat on the surface under the
+## crosshair. Short surfaces - parapets, vent ducts, AC units - fail here, so the
+## portal can never hang off the top (or side) of a wall it does not fit on.
+func _surface_fits(point: Vector3, normal: Vector3) -> bool:
+	# Same orientation the portal will be anchored with, so the samples land
+	# exactly on the frame's corners and edges.
+	var frame_basis := Basis.looking_at(-normal, Vector3.UP)
+	var space := get_world_3d().direct_space_state
+	for side: float in [-1.0, 0.0, 1.0]:
+		for rise: float in [-1.0, 0.0, 1.0]:
+			if is_zero_approx(side) and is_zero_approx(rise):
+				continue  # The aim point is already known to be on this surface.
+			var corner := point + frame_basis.x * (side * Portal.FIT_HALF_WIDTH) \
+				+ frame_basis.y * (rise * Portal.FIT_HALF_HEIGHT)
+			var query := PhysicsRayQueryParameters3D.create(
+				corner + normal * 0.4, corner - normal * 0.6, 1, [player.get_rid()])
+			query.collide_with_areas = false
+			var probe := space.intersect_ray(query)
+			if probe.is_empty():
+				return false  # Nothing there: the frame would stick off the wall.
+			if absf(((probe.position as Vector3) - point).dot(normal)) > fit_plane_tolerance:
+				return false  # A different, deeper surface: not one flat wall.
+	return true
+
+
+## Tells the player the cast was refused because nothing under the crosshair is
+## big enough to hold a portal, so the rule reads as deliberate.
+func _play_refused() -> void:
+	var sm := get_node_or_null("/root/SoundManager")
+	if sm:
+		sm.play("boost", 0.55, -7.0)
 
 
 func _anchor_portal(point: Vector3, normal: Vector3) -> void:
