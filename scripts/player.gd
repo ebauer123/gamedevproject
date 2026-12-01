@@ -100,12 +100,21 @@ func _setup_input_actions() -> void:
 	_add_action_key("crouch", KEY_CTRL)
 	_add_action_key("crouch", KEY_C)
 	_add_action_key("respawn", KEY_R)
+	_add_action_key("portal_shoot", KEY_Q)
+	_add_action_mouse("portal_shoot", MOUSE_BUTTON_LEFT)
 
 func _add_action_key(action: String, key: Key) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
 	var ev = InputEventKey.new()
 	ev.physical_keycode = key
+	InputMap.action_add_event(action, ev)
+
+func _add_action_mouse(action: String, button: MouseButton) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
 	InputMap.action_add_event(action, ev)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -626,4 +635,18 @@ func teleport_to(pos: Vector3, rot_y: float) -> void:
 	velocity = Vector3.ZERO
 	current_state = State.GROUND
 	momentum = 0.0
+	_set_crouch_height(false)
+
+# Portal traversal: the runner is set down in front of the exit opening, facing
+# out of it, carrying the momentum they went in with (see Portal._travel).
+func portal_exit(at_position: Vector3, yaw: float, out_velocity: Vector3) -> void:
+	global_position = at_position
+	rotation.y = yaw
+	velocity = out_velocity
+	current_state = State.AIR
+	jump_buffer_timer = 0.0
+	roll_buffer_timer = 0.0
+	fall_distance = 0.0
+	apex_y = global_position.y
+	head.rotation.x = 0.0
 	_set_crouch_height(false)
