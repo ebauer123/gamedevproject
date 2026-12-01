@@ -13,13 +13,14 @@ config_version=5
 config/name="Mirror's Edge Rooftop Parkour"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://art/ui/vector_icon.png"
 
 [autoload]
 
 SoundManager="*res://scripts/sound_manager.gd"
 GameManager="*res://scripts/game_manager.gd"
 MCPRuntimeServer="*res://addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd"
+_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]
 
@@ -32,7 +33,7 @@ project/assembly_name="Mirror-s Edge Rooftop Parkour"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot_mcp_toolkit/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/godot_mcp_toolkit/plugin.cfg")
 
 [mcp_toolkit]
 
