@@ -30,6 +30,7 @@ func _run() -> void:
 	await _verify_body_animation(player)
 	await _verify_directional_animation(player)
 	await _verify_slide_animation(player)
+	await _verify_slide_turn_and_edge(player)
 	await _verify_portals(player)
 	current_scene = null
 	level.queue_free()
@@ -370,16 +371,36 @@ func _verify_rolls(player: Player) -> void:
 	var saw_tuck := false
 	var saw_recovery := false
 	var lowest_view := 0.0
-	for tick in 32:
+	var phase_error := 0.0
+	var last_eye_height := 0.0
+	var rig := player.get_node("RunnerVisuals")
+	for tick in 36:
 		await physics_frame
+		await create_timer(0.0).timeout
 		var phase := player.roll_timer / player.roll_duration
 		if phase < 0.55 and player.camera.rotation_degrees.x < -15.0:
 			saw_tuck = true
 		if phase > 0.60 and player.camera.rotation_degrees.x > 8.0:
 			saw_recovery = true
 		lowest_view = minf(lowest_view, player.camera.position.y)
+		if player.current_state != Player.State.ROLLING:
+			break
+		last_eye_height = player.camera.global_position.y - player.global_position.y
+		if phase > 0.04:
+			phase_error = maxf(phase_error, absf(phase - float(rig._body_phase())))
+	_expect(phase_error < 0.05, "The rendered roll stays on the gameplay clock (phase error %.3f)" % phase_error)
 	_expect(saw_tuck and saw_recovery and lowest_view < -0.07,
 		"The roll camera dips with the animated tuck and lifts as the runner recovers")
+	var smooth_standing := player.current_state == Player.State.GROUND
+	var largest_eye_step := 0.0
+	for frame in 10:
+		var eye_height := player.camera.global_position.y - player.global_position.y
+		var eye_step := eye_height - last_eye_height
+		largest_eye_step = maxf(largest_eye_step, eye_step)
+		smooth_standing = smooth_standing and eye_step < maxf(0.20, 7.0 * player.get_process_delta_time())
+		last_eye_height = eye_height
+		await create_timer(0.0).timeout
+	_expect(smooth_standing, "The eye rises smoothly when standing after a roll (largest step %.3f m)" % largest_eye_step)
 	await _frames(42)
 	_expect(absf(player.camera.rotation_degrees.x) < 1.0 and absf(player.camera.position.y) < 0.01,
 		"The roll camera settles back into the player's aim (pitch %.2f, height offset %.3f)"
@@ -548,6 +569,56 @@ func _verify_slide_animation(player: Player) -> void:
 		% [player.current_state, player.position, capsule.height, visuals.body.scale.y, visuals.active_clip])
 
 
+func _verify_slide_turn_and_edge(player: Player) -> void:
+	player.teleport_to(Vector3(3.8, 0.02, 5.2), 0.0)
+	await _frames(12)
+	player.momentum = 1.0
+	Input.action_press("crouch")
+	await _frames(2)
+	Input.action_release("crouch")
+	await _frames(14)
+	player._look(Vector2(deg_to_rad(100.0) / player.mouse_sensitivity, 0.0))
+	await _frames(4)
+	var visuals := player.get_node("RunnerVisuals")
+	var direction := player.velocity.slide(Vector3.UP).normalized()
+	var rig_forward: Vector3 = -visuals.body.global_basis.z
+	_expect(player.current_state == Player.State.SLIDING and direction.dot(rig_forward) > 0.98,
+		"Looking sideways mid-slide keeps the legs aligned with travel")
+
+	player.teleport_to(Vector3(0, 0.02, 8.4), PI)
+	await _frames(12)
+	player.momentum = 1.0
+	Input.action_press("crouch")
+	await _frames(2)
+	Input.action_release("crouch")
+	for tick in 20:
+		await physics_frame
+		if not player.is_on_floor():
+			break
+	_expect(player.current_state == Player.State.AIR and not player.is_on_floor() and player.velocity.z > 7.0,
+		"A slide off the roof enters the fall immediately and carries its speed")
+
+	player.teleport_to(Vector3(4.5, 0.02, 8.8), 0.0)
+	await _frames(12)
+	var was_sprinting := player.sprint_enabled
+	player.sprint_enabled = true
+	Input.action_press("move_forward")
+	await _frames(75)
+	Input.action_release("move_forward")
+	Input.action_press("crouch")
+	var slide_count := 0
+	var was_sliding := false
+	for tick in 80:
+		await physics_frame
+		var sliding := player.current_state == Player.State.SLIDING
+		if sliding and not was_sliding:
+			slide_count += 1
+		was_sliding = sliding
+	Input.action_release("crouch")
+	player.sprint_enabled = was_sprinting
+	_expect(slide_count == 1, "Holding crouch starts only one slide (started %d)" % slide_count)
+
+
 func _verify_portals(player: Player) -> void:
 	var gun := player.get_node("PortalGun") as PortalGun
 	var hands := player.get_node("RunnerVisuals")
@@ -556,6 +627,10 @@ func _verify_portals(player: Player) -> void:
 	await _frames(7)
 	_aim(player, Vector3(-3.9, 1.55, 0.1))
 	_expect(gun.cast() and hands.cast_flash_pending, "A valid cyan shot starts its cast animation")
+	var cyan_surface := gun.cyan_portal.find_child("PortalSurfaceCyan", true, false) as MeshInstance3D
+	var cyan_field := cyan_surface.material_override as ShaderMaterial
+	_expect(cyan_field.get_shader_parameter("link_active") == false,
+		"A lone portal shows the standby field")
 	root.get_node("GameManager").respawn_player()
 	await _frames(23)
 	_expect(not hands.cast_flash_pending and hands.preview_cast_remaining <= 0.0
@@ -569,6 +644,11 @@ func _verify_portals(player: Player) -> void:
 	if not linked:
 		return
 	await _frames(12)
+	var magenta_surface := gun.magenta_portal.find_child("PortalSurfaceMagenta", true, false) as MeshInstance3D
+	var magenta_field := magenta_surface.material_override as ShaderMaterial
+	_expect(cyan_field.get_shader_parameter("link_active") == true
+		and magenta_field.get_shader_parameter("link_active") == true,
+		"Placing the matching portal lights both fields")
 	_expect(not hands.cast_flash_pending and effects.get_child_count() > 0,
 		"A successful cast shows its muzzle effect early in the gesture")
 	await _frames(20)
@@ -605,6 +685,10 @@ func _verify_portals(player: Player) -> void:
 		crossed_blocker = crossed_blocker or player.global_position.distance_to(exit) < 3.0
 	_expect(not crossed_blocker, "A thin wall across the exit prevents traversal")
 	blocker.queue_free()
+	gun.magenta_portal.queue_free()
+	await _frames(4)
+	_expect(cyan_field.get_shader_parameter("link_active") == false,
+		"The remaining portal returns to standby when its partner is removed")
 
 
 func _aim(player: Player, at: Vector3) -> void:

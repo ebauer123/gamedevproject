@@ -73,8 +73,7 @@ var vault_duration := 0.26
 var roll_timer: float = 0.0
 var roll_duration: float = 0.55
 var roll_buffer_timer: float = 0.0
-var roll_view_pitch := 0.0
-var roll_view_drop := 0.0
+var recovery_eye_height := -1.0
 
 var hard_landing_timer: float = 0.0
 var coyote_timer: float = 0.0
@@ -236,10 +235,9 @@ func _state_ground(delta: float) -> void:
 		return
 
 	# Slide initiation
-	if Input.is_action_just_pressed("crouch") or (Input.is_action_pressed("crouch") and momentum > 0.4):
-		if momentum > 0.3:
-			_start_slide()
-			return
+	if Input.is_action_just_pressed("crouch") and momentum > 0.3:
+		_start_slide()
+		return
 
 	# Ground movement & acceleration
 	var move_dir = (transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
@@ -337,13 +335,16 @@ func _state_sliding(delta: float) -> void:
 	velocity.y = -0.5 if is_on_floor() else velocity.y - gravity * delta
 	move_and_slide()
 
+	if not is_on_floor():
+		current_state = State.AIR
+		return
 	if not _can_stand():
 		return
-	if jump_buffer_timer > 0.0 and is_on_floor():
+	if jump_buffer_timer > 0.0:
 		jump_buffer_timer = 0.0
 		_execute_jump()
 	elif slide_timer <= 0.0 or horizontal.length() < 3.0:
-		current_state = State.GROUND if is_on_floor() else State.AIR
+		current_state = State.GROUND
 
 # --- STATE: WALLRUN HORIZONTAL ---
 func _state_wallrun_horizontal(delta: float) -> void:
@@ -676,7 +677,7 @@ func _set_crouch_height(crouching: bool) -> void:
 
 
 func _update_camera(delta: float) -> void:
-	var camera_blend := 1.0 - exp(-delta * (24.0 if current_state == State.ROLLING else 12.0))
+	var camera_blend := 1.0 - exp(-delta * 12.0)
 	var bob := Vector3.ZERO
 	var horiz_vel := Vector2(velocity.x, velocity.z).length()
 	if current_state == State.GROUND and horiz_vel > 1.0:
@@ -689,12 +690,32 @@ func _update_camera(delta: float) -> void:
 	match current_state:
 		State.WALLRUN_HORIZONTAL:
 			target_roll = wallrun_side * deg_to_rad(14.0)
+		State.SLIDING:
+			recovery_eye_height = head.position.y
 		State.ROLLING:
-			target_pitch = roll_view_pitch
-			bob = head.basis.inverse() * Vector3.DOWN * roll_view_drop
+			var visuals := get_node_or_null("RunnerVisuals")
+			if visuals:
+				var phase := clampf(roll_timer / roll_duration, 0.0, 1.0)
+				var roll_head: Transform3D = visuals.sample_roll_head(phase)
+				var weight := smoothstep(0.0, 0.13, phase) * (1.0 - smoothstep(0.85, 1.0, phase))
+				# Follow the tuck and recovery without overturning the view or putting it through the roof.
+				var elevation: float = asin(clampf(-roll_head.basis.z.normalized().y, -1.0, 1.0))
+				target_pitch = weight * clampf(elevation * 0.47, deg_to_rad(-38.0), deg_to_rad(26.0))
+				var dip := weight * clampf((0.92 - roll_head.origin.y) * 0.22, 0.0, 0.17)
+				recovery_eye_height = head.position.y - dip
+				camera_blend = 1.0
 		State.HARD_LANDING:
 			target_pitch = -deg_to_rad(18.0) * (hard_landing_timer / HARD_LANDING_DURATION)
-	camera.position = camera.position.lerp(bob, camera_blend)
+	if recovery_eye_height >= 0.0 and current_state not in [State.SLIDING, State.ROLLING]:
+		# Ease back up after a low pose while respecting the collision-driven head height.
+		recovery_eye_height = minf(head.position.y, lerpf(recovery_eye_height, head.position.y, camera_blend))
+		if head.position.y >= base_head_y - 0.005 and head.position.y - recovery_eye_height < 0.005:
+			recovery_eye_height = -1.0
+	if recovery_eye_height >= 0.0:
+		var height_offset := recovery_eye_height - head.position.y
+		camera.position = bob + head.basis.inverse() * Vector3.UP * height_offset
+	else:
+		camera.position = camera.position.lerp(bob, camera_blend)
 	var camera_pitch := lerpf(camera.rotation.x, target_pitch, camera_blend)
 	camera.rotation.x = clampf(
 		camera_pitch, -MAX_LOOK_PITCH - head.rotation.x, MAX_LOOK_PITCH - head.rotation.x
@@ -758,6 +779,7 @@ func portal_exit(at_position: Vector3, yaw: float, out_velocity: Vector3) -> voi
 func _reset_after_teleport() -> void:
 	jump_buffer_timer = 0.0
 	roll_buffer_timer = 0.0
+	recovery_eye_height = -1.0
 	coyote_timer = 0.0
 	previous_y_velocity = velocity.y
 	apex_y = global_position.y

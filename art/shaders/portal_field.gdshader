@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 
 uniform vec4 field_color : source_color = vec4(0.204, 0.859, 1.0, 1.0);
 uniform float phase_offset = 0.0;
+uniform bool link_active = true;
 
 float n2(vec2 p) {
     vec2 i = floor(p);
@@ -31,6 +32,7 @@ void fragment() {
     float roll = 0.72 + 0.20 * sin(5.0 * angle + t * 4.7) + 0.12 * sin(9.0 * angle - t * 3.1);
     float boundary = roll * exp(-18.0 * rim_distance) + 2.25 * exp(-66.0 * rim_distance);
     float inner = 0.07 + 0.21 * dispersion + (ribbons + filament) * smoothstep(0.06, 0.34, radius);
+    float standby = 0.065 + 0.62 * exp(-32.0 * rim_distance);
 
-    ALBEDO = vec3(0.006, 0.011, 0.024) + field_color.rgb * (boundary + inner);
+    ALBEDO = vec3(0.006, 0.011, 0.024) + field_color.rgb * (link_active ? boundary + inner : standby);
 }

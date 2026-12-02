@@ -51,6 +51,7 @@ var body_shadow_only := false
 var slide_legs_visible := false
 var gait_reversed := false
 var slide_pose_held := false
+var slide_direction := Vector3.FORWARD
 
 func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     player = character
@@ -136,13 +137,14 @@ func _sync_camera_presentation(force := false) -> void:
     # The third-person rig can cross the first-person near plane in low poses.
     var low_posture := player.current_state in [Player.State.SLIDING, Player.State.ROLLING] \
         or active_clip in [&"slide", &"roll"]
-    var hide_full_body := in_first_person and (low_posture or player.head.position.y < 0.97)
+    var eye_height := player.to_local(first_person_camera.global_position).y
+    var hide_full_body := in_first_person and (low_posture or eye_height < 0.97)
     var show_slide_legs := in_first_person and player.current_state == Player.State.SLIDING
     if not force and in_first_person == first_person_active and hide_full_body == body_shadow_only \
         and show_slide_legs == slide_legs_visible:
         return
     if force or in_first_person != first_person_active:
-        body.position.z = FIRST_PERSON_BODY_BACK if in_first_person else 0.0
+        body.position = Vector3.BACK * FIRST_PERSON_BODY_BACK if in_first_person else Vector3.ZERO
     first_person_active = in_first_person
     body_shadow_only = hide_full_body
     slide_legs_visible = show_slide_legs
@@ -219,7 +221,7 @@ func reset_after_respawn() -> void:
     gait_reversed = false
     body.rotation.y = 0.0
     body.scale.y = 1.0
-    body.position.z = FIRST_PERSON_BODY_BACK if first_person_active else 0.0
+    body.position = Vector3.BACK * FIRST_PERSON_BODY_BACK if first_person_active else Vector3.ZERO
     right.position = RIGHT_REST
     left.position = LEFT_REST
     right.rotation_degrees = Vector3(1.0, 12.0, -9.0)
@@ -251,12 +253,12 @@ func update_art(delta: float) -> void:
     # Compress the visual tuck around the feet to fit beneath the low ducts.
     var rig_height := SLIDE_RIG_HEIGHT if state == Player.State.SLIDING else 1.0
     body.scale.y = lerpf(body.scale.y, rig_height, 1.0 - exp(-delta * 20.0))
-    if first_person_active:
-        var body_z := FIRST_PERSON_SLIDE_BODY_Z if slide_legs_visible else FIRST_PERSON_BODY_BACK
-        body.position.z = lerpf(body.position.z, body_z, 1.0 - exp(-delta * 22.0))
     _update_body_facing(delta, state, clip, travel)
+    if first_person_active:
+        var offset := body.basis.z * FIRST_PERSON_SLIDE_BODY_Z if slide_legs_visible \
+            else Vector3.BACK * FIRST_PERSON_BODY_BACK
+        body.position = body.position.lerp(offset, 1.0 - exp(-delta * 22.0))
     _update_body_pose(clip, speed)
-    _update_roll_view(state)
 
     if get_viewport().get_camera_3d() == orbit_camera:
         _frame_runner()
@@ -269,17 +271,10 @@ func update_art(delta: float) -> void:
         _cast_flash()
 
 
-func _update_roll_view(state: Player.State) -> void:
-    player.roll_view_pitch = 0.0
-    player.roll_view_drop = 0.0
-    if state != Player.State.ROLLING:
-        return
-
-    var head_pose := body_skeleton.get_bone_global_pose(head_bone)
-    # Follow the clip's tuck and recovery while keeping the horizon upright and the view above the roof.
-    var elevation: float = asin(clampf(-head_pose.basis.z.normalized().y, -1.0, 1.0))
-    player.roll_view_pitch = clampf(elevation * 0.47, deg_to_rad(-38.0), deg_to_rad(26.0))
-    player.roll_view_drop = clampf((0.92 - head_pose.origin.y) * 0.22, 0.0, 0.17)
+func sample_roll_head(phase: float) -> Transform3D:
+    _update_body_pose(&"roll", 0.0)
+    full_pose.seek(phase * full_pose.current_animation_length, true, true)
+    return body_skeleton.get_bone_global_pose(head_bone)
 
 
 func _update_body_facing(delta: float, state: Player.State, clip: StringName, travel: Vector3) -> void:
@@ -287,6 +282,14 @@ func _update_body_facing(delta: float, state: Player.State, clip: StringName, tr
         # The vault path is committed, even when the player turns their view.
         gait_reversed = false
         body.rotation.y = _local_travel_yaw(player.vault_direction)
+        return
+    if state == Player.State.SLIDING:
+        gait_reversed = false
+        if travel.length_squared() > 0.0625:
+            slide_direction = travel
+        elif active_clip != &"slide":
+            slide_direction = -player.global_basis.z
+        body.rotation.y = _local_travel_yaw(slide_direction)
         return
 
     var target_yaw := 0.0
@@ -314,8 +317,11 @@ func _update_body_pose(clip: StringName, speed: float) -> void:
         active_clip = clip
         slide_pose_held = false
         var blend := 0.11 if GAIT_SPEEDS.has(clip) else 0.075
-        if clip in [&"land", &"hard_land", &"vault", &"roll", &"jump"]:
+        if clip in [&"land", &"hard_land", &"vault", &"jump"]:
             blend = 0.055
+        if clip == &"roll":
+            # The gameplay clock seeks this clip directly, so an idle-driven blend cannot finish.
+            blend = 0.0
         full_pose.play(clip, blend)
         if phase > 0.0:
             full_pose.seek(phase * full_pose.get_animation(clip).length)
@@ -325,7 +331,7 @@ func _update_body_pose(clip: StringName, speed: float) -> void:
             full_pose.seek(SLIDE_CROUCH_PHASE * full_pose.get_animation(&"slide").length, true)
             # The imported clip stands up at its end. Gameplay owns that transition.
             slide_pose_held = true
-    full_pose.speed_scale = 0.0 if slide_pose_held else _clip_speed(clip, speed)
+    full_pose.speed_scale = 0.0 if slide_pose_held or clip == &"roll" else _clip_speed(clip, speed)
 
 
 func _body_phase() -> float:
@@ -337,8 +343,6 @@ func _clip_start_phase(clip: StringName) -> float:
     match clip:
         &"vault":
             return player.vault_progress
-        &"roll":
-            return clampf(player.roll_timer / player.roll_duration, 0.0, 1.0)
         &"hard_land":
             return 1.0 - clampf(player.hard_landing_timer / Player.HARD_LANDING_DURATION, 0.0, 1.0)
         &"wall_climb":
@@ -364,8 +368,6 @@ func _clip_speed(clip: StringName, speed: float) -> float:
             duration = Player.HARD_LANDING_DURATION
         &"vault":
             duration = player.vault_duration
-        &"roll":
-            duration = player.roll_duration
         &"wall_climb":
             duration = Player.WALL_JUMP_DURATION
         &"portal_cast":
