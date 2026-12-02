@@ -58,7 +58,6 @@ func cast() -> bool:
 	if player == null or camera == null or _cooldown_left > 0.0:
 		return false
 	_cooldown_left = cast_cooldown
-	play_cast_animation()
 	var hit := _cast_ray()
 	if hit.is_empty():
 		return false
@@ -67,6 +66,7 @@ func cast() -> bool:
 	if not _surface_fits(point, normal):
 		_play_refused()
 		return false
+	play_cast_animation()
 	_anchor_portal(point, normal)
 	return true
 
