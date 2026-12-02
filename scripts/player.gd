@@ -356,7 +356,7 @@ func _state_wallrun_vertical(delta: float) -> void:
 	if _check_ledge_grab():
 		return
 
-	# Wall kick-off turn
+	# Wall kick-off
 	if jump_buffer_timer > 0.0 and wallrun_timer < 0.3:
 		jump_buffer_timer = 0.0
 		var kick = transform.basis.z * 6.0 + Vector3.UP * 5.5
