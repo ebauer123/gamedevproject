@@ -33,6 +33,25 @@ entire frame (1.8 m wide by 2.73 m high) and keep the space in front of each
 opening clear for the player. Portals carry the runner's exit speed into the air,
 so place the destination wall facing the intended landing.
 
+### Runner animation sources
+
+Quaternius's first library provides idle, walk, jog, sprint and roll. The second
+provides the slide entry and loop. Both packs are CC0. The clips are baked onto
+Vector's skeleton with the runner's position controlled by gameplay.
+[Universal Animation Library](https://quaternius.itch.io/universal-animation-library),
+[Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2).
+
+To rebuild the resource, extract the GLBs from Quaternius's Standard archives
+and run the command below after importing the project in Godot.
+[Standard archive](https://opengameart.org/content/universal-animation-library),
+[Library 2 Standard archive](https://opengameart.org/content/universal-animation-library-2).
+
+```sh
+godot --headless --path . --script res://art/animations/retarget_quaternius.gd -- \
+  /path/to/AnimationLibrary_Godot_Standard.glb /path/to/UAL2_Standard.glb \
+  res://art/animations/quaternius_runner.res
+```
+
 ## 🔴 Runner Vision & Environmental Obstacles
 
 True to *Mirror's Edge*, the environment features minimalist white/grey architecture with **Runner Red** objects indicating the flow path:

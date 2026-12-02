@@ -696,12 +696,13 @@ func _update_camera(delta: float) -> void:
 			var visuals := get_node_or_null("RunnerVisuals")
 			if visuals:
 				var phase := clampf(roll_timer / roll_duration, 0.0, 1.0)
-				var roll_head: Transform3D = visuals.sample_roll_head(phase)
+				var roll_head_height: float = visuals.sample_roll_head_height(phase)
 				var weight := smoothstep(0.0, 0.13, phase) * (1.0 - smoothstep(0.85, 1.0, phase))
-				# Follow the tuck and recovery without overturning the view or putting it through the roof.
-				var elevation: float = asin(clampf(-roll_head.basis.z.normalized().y, -1.0, 1.0))
-				target_pitch = weight * clampf(elevation * 0.47, deg_to_rad(-38.0), deg_to_rad(26.0))
-				var dip := weight * clampf((0.92 - roll_head.origin.y) * 0.22, 0.0, 0.17)
+				# The eyes follow the animated tuck while keeping the horizon steady through the somersault.
+				var tuck := smoothstep(0.12, 0.33, phase) * (1.0 - smoothstep(0.38, 0.67, phase))
+				var rise := smoothstep(0.54, 0.72, phase) * (1.0 - smoothstep(0.74, 0.97, phase))
+				target_pitch = weight * deg_to_rad(-26.0 * tuck + 13.0 * rise)
+				var dip := weight * clampf((0.92 - roll_head_height) * 0.22, 0.0, 0.17)
 				recovery_eye_height = head.position.y - dip
 				camera_blend = 1.0
 		State.HARD_LANDING:

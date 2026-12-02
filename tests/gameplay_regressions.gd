@@ -440,6 +440,10 @@ func _verify_rolls(player: Player) -> void:
 
 func _verify_body_animation(player: Player) -> void:
 	var visuals := player.get_node("RunnerVisuals")
+	_expect(visuals.full_pose.get_animation(&"run").resource_name == "Jog_Fwd_Loop"
+		and visuals.full_pose.get_animation(&"roll").resource_name == "Roll"
+		and visuals.full_pose.get_animation(&"slide_loop").resource_name == "Slide_Loop",
+		"The live runner uses the retargeted Quaternius clips from both packs")
 	player.teleport_to(Vector3(3.8, 1.0, 4.0), 0.0)
 	var saw_soft_landing := false
 	for tick in 40:
@@ -544,6 +548,11 @@ func _verify_slide_animation(player: Player) -> void:
 	_expect(player.current_state == Player.State.SLIDING and player.slide_timer < 0.0
 		and visuals.active_clip == &"slide" and skeleton.to_global(head_bone).y < 0.83,
 		"The runner holds the crouched slide pose while stalled beneath a duct")
+	var slide_time: float = visuals.full_pose.current_animation_position
+	await _frames(12)
+	_expect(visuals.full_pose.assigned_animation == &"slide_loop"
+		and absf(visuals.full_pose.current_animation_position - slide_time) > 0.10,
+		"The imported slide loop keeps playing while the runner waits under the duct")
 	var left_boot := visuals.body.find_child("RunnerLegs_ShoeL", true, false) as MeshInstance3D
 	var right_boot := visuals.body.find_child("RunnerLegs_ShoeR", true, false) as MeshInstance3D
 	var jacket := visuals.body.find_child("RunnerBody", true, false) as MeshInstance3D

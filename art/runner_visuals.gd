@@ -1,6 +1,7 @@
 extends Node3D
 
 const RUNNER := preload("res://art/models/vector_runner.glb")
+const QUATERNIUS_ANIMATIONS := preload("res://art/animations/quaternius_runner.res")
 const RIGHT_HAND := preload("res://art/models/right_gauntlet.glb")
 const LEFT_HAND := preload("res://art/models/left_glove.glb")
 
@@ -16,8 +17,6 @@ const FRONT_REVIEW := Vector3(-1.17, 1.39, -2.6)
 const SOFT_LANDING_TIME := 0.28
 const CAST_DURATION := 0.42
 const CAST_FLASH_PHASE := 0.29
-const SLIDE_CROUCH_PHASE := 0.55
-const SLIDE_RIG_HEIGHT := 0.83
 const HAND_WALL_MARGIN := 0.08
 const GAIT_SPEEDS := {&"walk": 3.5, &"run": 5.7, &"sprint": 9.5}
 
@@ -50,7 +49,6 @@ var first_person_active := false
 var body_shadow_only := false
 var slide_legs_visible := false
 var gait_reversed := false
-var slide_pose_held := false
 var slide_direction := Vector3.FORWARD
 
 func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
@@ -64,7 +62,7 @@ func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     body_skeleton = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
     head_bone = body_skeleton.find_bone(&"Head")
     full_pose = body.find_child("AnimationPlayer", true, false) as AnimationPlayer
-    _adjust_slide_pose()
+    _install_runner_animations()
     for clip in LOOPING:
         full_pose.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
     full_pose.play(&"idle")
@@ -106,22 +104,12 @@ func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     _sync_camera_presentation(true)
 
 
-func _adjust_slide_pose() -> void:
-    var slide := full_pose.get_animation(&"slide").duplicate() as Animation
-    var animation_root := full_pose.get_node(full_pose.root_node)
-    var thigh_path := NodePath("%s:Thigh.R" % animation_root.get_path_to(body_skeleton))
-    var track := slide.find_track(thigh_path, Animation.TYPE_ROTATION_3D)
-    if track == -1:
-        return
-
-    # Lift the trailing boot clear of the roof while keeping the asymmetric slide.
-    var lift := Quaternion(Vector3.RIGHT, deg_to_rad(13.0))
-    for key in slide.track_get_key_count(track):
-        var rotation: Quaternion = slide.track_get_key_value(track, key)
-        slide.track_set_key_value(track, key, (lift * rotation).normalized())
+func _install_runner_animations() -> void:
     var library := full_pose.get_animation_library(&"").duplicate() as AnimationLibrary
-    library.remove_animation(&"slide")
-    library.add_animation(&"slide", slide)
+    for clip in QUATERNIUS_ANIMATIONS.get_animation_list():
+        if library.has_animation(clip):
+            library.remove_animation(clip)
+        library.add_animation(clip, QUATERNIUS_ANIMATIONS.get_animation(clip))
     full_pose.remove_animation_library(&"")
     full_pose.add_animation_library(&"", library)
 
@@ -154,9 +142,7 @@ func _sync_camera_presentation(force := false) -> void:
         var hidden_in_first_person := rig_part.begins_with("RunnerArms") \
             or mesh.name in [&"RunnerBody_Hood", &"RunnerBody_Visor"]
         var hidden := in_first_person and (hidden_in_first_person or hide_full_body)
-        var slide_leg := rig_part.begins_with("RunnerLegs") \
-            and mesh.name not in [&"RunnerLegs_Waist", &"RunnerLegs_Belt", &"RunnerLegs_HipStrap"]
-        if show_slide_legs and slide_leg:
+        if show_slide_legs and rig_part.begins_with("RunnerLegs"):
             hidden = false
         mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if hidden \
             else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -220,7 +206,6 @@ func reset_after_respawn() -> void:
     landing_strength = 0.0
     gait_reversed = false
     body.rotation.y = 0.0
-    body.scale.y = 1.0
     body.position = Vector3.BACK * FIRST_PERSON_BODY_BACK if first_person_active else Vector3.ZERO
     right.position = RIGHT_REST
     left.position = LEFT_REST
@@ -250,9 +235,6 @@ func update_art(delta: float) -> void:
     preview_cast_remaining = maxf(0.0, preview_cast_remaining - delta)
     landing_time = maxf(0.0, landing_time - delta) if state == Player.State.GROUND else 0.0
     var clip := _character_clip(state, speed)
-    # Compress the visual tuck around the feet to fit beneath the low ducts.
-    var rig_height := SLIDE_RIG_HEIGHT if state == Player.State.SLIDING else 1.0
-    body.scale.y = lerpf(body.scale.y, rig_height, 1.0 - exp(-delta * 20.0))
     _update_body_facing(delta, state, clip, travel)
     if first_person_active:
         var offset := body.basis.z * FIRST_PERSON_SLIDE_BODY_Z if slide_legs_visible \
@@ -271,10 +253,10 @@ func update_art(delta: float) -> void:
         _cast_flash()
 
 
-func sample_roll_head(phase: float) -> Transform3D:
+func sample_roll_head_height(phase: float) -> float:
     _update_body_pose(&"roll", 0.0)
     full_pose.seek(phase * full_pose.current_animation_length, true, true)
-    return body_skeleton.get_bone_global_pose(head_bone)
+    return body_skeleton.get_bone_global_pose(head_bone).origin.y
 
 
 func _update_body_facing(delta: float, state: Player.State, clip: StringName, travel: Vector3) -> void:
@@ -315,7 +297,6 @@ func _update_body_pose(clip: StringName, speed: float) -> void:
         if GAIT_SPEEDS.has(clip) and GAIT_SPEEDS.has(active_clip):
             phase = _body_phase()
         active_clip = clip
-        slide_pose_held = false
         var blend := 0.11 if GAIT_SPEEDS.has(clip) else 0.075
         if clip in [&"land", &"hard_land", &"vault", &"jump"]:
             blend = 0.055
@@ -325,13 +306,10 @@ func _update_body_pose(clip: StringName, speed: float) -> void:
         full_pose.play(clip, blend)
         if phase > 0.0:
             full_pose.seek(phase * full_pose.get_animation(clip).length)
-    if clip == &"slide" and not slide_pose_held:
-        if not full_pose.is_playing() or _body_phase() >= SLIDE_CROUCH_PHASE:
-            full_pose.play(&"slide")
-            full_pose.seek(SLIDE_CROUCH_PHASE * full_pose.get_animation(&"slide").length, true)
-            # The imported clip stands up at its end. Gameplay owns that transition.
-            slide_pose_held = true
-    full_pose.speed_scale = 0.0 if slide_pose_held or clip == &"roll" else _clip_speed(clip, speed)
+    if clip == &"slide" and full_pose.assigned_animation == &"slide" \
+        and (not full_pose.is_playing() or _body_phase() >= 0.9):
+        full_pose.play(&"slide_loop", 0.04)
+    full_pose.speed_scale = 0.0 if clip == &"roll" else _clip_speed(clip, speed)
 
 
 func _body_phase() -> float:
@@ -476,7 +454,7 @@ func _update_first_person(delta: float, state: Player.State, speed: float, reach
                 brace = landing_strength * _pose_envelope(1.0 - landing_time / SOFT_LANDING_TIME, 0.18, 0.28)
         Player.State.SLIDING:
             right_target += Vector3(0.09, -0.07, -0.04)
-            left_target += Vector3(-0.09, -0.035, -0.06)
+            left_target += Vector3(-0.15, -0.065, -0.06)
             left_rotation = Vector3(13.0, -42.0, 18.0)
         Player.State.ROLLING:
             brace = _pose_envelope(clampf(player.roll_timer / player.roll_duration, 0.0, 1.0), 0.16, 0.58)
@@ -511,8 +489,11 @@ func _update_first_person(delta: float, state: Player.State, speed: float, reach
             left_rotation.x += 14.0 * rise + 12.0 * fall
             right_rotation.x += 10.0 * fall - 8.0 * rise
 
-    right_target = right_target.lerp(Vector3(0.30, -0.40, -0.50), brace)
-    left_target = left_target.lerp(Vector3(-0.30, -0.38, -0.49), brace)
+    var rolling := state == Player.State.ROLLING
+    var right_brace := Vector3(0.30, -0.09, -0.40) if rolling else Vector3(0.30, -0.40, -0.50)
+    var left_brace := Vector3(-0.30, -0.08, -0.39) if rolling else Vector3(-0.30, -0.38, -0.49)
+    right_target = right_target.lerp(right_brace, brace)
+    left_target = left_target.lerp(left_brace, brace)
     right_rotation.x = lerpf(right_rotation.x, -10.0, brace)
     left_rotation.x = lerpf(left_rotation.x, -8.0, brace)
     var looking_down := smoothstep(0.64, 0.97, first_person_camera.global_basis.z.y)
