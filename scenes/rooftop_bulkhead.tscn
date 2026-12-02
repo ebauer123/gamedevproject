@@ -43,7 +43,7 @@ size = Vector3(5.02, 0.06, 0.04)
 [sub_resource type="BoxMesh" id="Mesh_light_tall"]
 size = Vector3(0.04, 0.06, 3.02)
 
-[node name="RooftopBulkhead" type="StaticBody3D"]
+[node name="RooftopBulkhead" type="StaticBody3D" groups=["portal_surface"]]
 
 [node name="BodyCollision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)

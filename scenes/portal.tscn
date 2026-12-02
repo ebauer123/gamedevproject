@@ -11,4 +11,5 @@ collision_mask = 2
 script = ExtResource("1_portal")
 
 [node name="Opening" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0, 0.28)
 shape = SubResource("BoxShape3D_opening")

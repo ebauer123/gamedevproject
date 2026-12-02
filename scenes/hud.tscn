@@ -126,7 +126,7 @@ label_settings = SubResource("LabelSettings_hud_text")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.92, 0.95, 0.85)
 theme_override_font_sizes/font_size = 14
-text = "[WASD] Move   [Shift] Sprint Flow   [Space] Jump / Wall-Climb / Mantle   [Ctrl] Slide / Roll   [R] Restart Checkpoint"
+text = "WASD Move   Shift Sprint   Space Jump / Mantle   Ctrl Slide / Roll   R Restart\n[Left Click] Cyan Portal   [Right Click] Purple Portal"
 
 [node name="VictoryPanel" type="PanelContainer" parent="."]
 visible = false

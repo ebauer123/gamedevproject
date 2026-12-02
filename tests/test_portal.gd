@@ -56,12 +56,15 @@ func test_portal_scene_watches_the_players_collision_layer() -> void:
 	var has_opening := opening != null
 	var has_box := has_opening and opening.shape is BoxShape3D
 	var box_size := (opening.shape as BoxShape3D).size if has_box else Vector3.ZERO
+	var trigger_depth := opening.position.z if has_opening else 0.0
 	portal.free()
 	assert(mask == 2, "the opening must watch the player's collision layer, got %d" % mask)
 	assert(has_opening, "the portal needs an Opening CollisionShape3D")
 	assert(has_box, "Opening should use a BoxShape3D")
 	assert(box_size.y > box_size.x and box_size.x > box_size.z,
 		"the opening should be tall, narrow and thin, got %s" % box_size)
+	assert(trigger_depth > box_size.z * 0.5,
+		"the opening must trigger before a runner collides with the wall")
 
 
 func test_shot_portal_uses_the_cyan_art_and_field_shader() -> void:
@@ -80,9 +83,9 @@ func test_shot_portal_uses_the_cyan_art_and_field_shader() -> void:
 	assert(tint == Portal.FIELD_COLOR_CYAN, "the shot portal should be cyan, got %s" % tint)
 
 
-func test_receiving_portal_uses_the_mount_and_magenta_art() -> void:
+func test_magenta_portal_can_use_the_mount_and_magenta_art() -> void:
 	var portal := PORTAL_SCENE.instantiate() as Portal
-	portal.is_fixed = true
+	portal.end_color = Portal.EndColor.MAGENTA
 	portal.with_mount = true
 	portal.build_visual()
 	var has_mount := portal.get_node_or_null("Mount") != null
@@ -92,10 +95,10 @@ func test_receiving_portal_uses_the_mount_and_magenta_art() -> void:
 	var has_field := field != null
 	var tint: Variant = field.get_shader_parameter("field_color") if has_field else null
 	portal.free()
-	assert(has_mount, "the receiving portal should stand in its mount")
-	assert(has_surface, "the receiving portal should use the magenta art")
+	assert(has_mount, "the magenta portal should stand in its mount")
+	assert(has_surface, "the magenta portal should use the magenta art")
 	assert(has_field, "the field surface should carry a shader material")
-	assert(tint == Portal.FIELD_COLOR_MAGENTA, "the receiving portal should be magenta, got %s" % tint)
+	assert(tint == Portal.FIELD_COLOR_MAGENTA, "the magenta portal should be magenta, got %s" % tint)
 
 
 # --- the player wiring -------------------------------------------------------
@@ -150,9 +153,11 @@ func test_bulkhead_faces_hold_a_portal() -> void:
 	var block := BULKHEAD_SCENE.instantiate()
 	var shape := block.get_node_or_null("BodyCollision") as CollisionShape3D
 	var has_box := shape != null and shape.shape is BoxShape3D
+	var can_hold_portals := block.is_in_group(PortalGun.SURFACE_GROUP)
 	var size := (shape.shape as BoxShape3D).size if has_box else Vector3.ZERO
 	block.free()
 	assert(has_box, "the bulkhead needs a solid BoxShape3D body")
+	assert(can_hold_portals, "the bulkhead must opt into portal placement")
 	var need_width := 2.0 * Portal.FIT_HALF_WIDTH
 	var need_height := 2.0 * Portal.FIT_HALF_HEIGHT
 	assert(size.x >= need_width, "the wide face is %f across, a portal needs %f" % [size.x, need_width])

@@ -209,7 +209,6 @@ func _style_hud() -> void:
             display.hide()
         if display.name == &"HelpLabel":
             settings.font_size = 12
-            display.text = "WASD Move   Shift Sprint   Space Jump   Ctrl Slide / Roll   LMB Portal   R Restart"
             if review_helpers:
                 display.text += "\nF Cast FX   V Full body   G Guard animation"
         if display.name == &"Title":
