@@ -24,12 +24,13 @@ void fragment() {
     float angle = atan(warped.y, warped.x + 0.00001);
     float dispersion = 0.48 * n2(warped * vec2(4.2, 1.75) + vec2(t * 0.3, -t * 0.56))
         + 0.32 * n2(warped * vec2(11.0, 3.9) - vec2(t * 0.3, t * 0.73));
-    float current = 0.5 + 0.5 * sin(55.0 * radius - 3.0 * angle + dispersion * 10.0 - t * 5.2);
-    float filament = pow(current, 14.0) * (0.10 + 0.27 * dispersion) * smoothstep(0.20, 0.80, radius);
+    float current = 0.5 + 0.5 * sin(36.0 * radius - 3.0 * angle + dispersion * 9.0 - t * 3.4);
+    float ribbons = smoothstep(0.42, 0.88, current) * (0.18 + 0.32 * dispersion);
+    float filament = pow(current, 8.0) * 0.20;
     float rim_distance = max(0.0, 1.0 - length(p));
     float roll = 0.72 + 0.20 * sin(5.0 * angle + t * 4.7) + 0.12 * sin(9.0 * angle - t * 3.1);
     float boundary = roll * exp(-18.0 * rim_distance) + 2.25 * exp(-66.0 * rim_distance);
-    float inner = (0.12 + 0.24 * dispersion) * smoothstep(0.08, 0.94, radius);
+    float inner = 0.07 + 0.21 * dispersion + (ribbons + filament) * smoothstep(0.06, 0.34, radius);
 
-    ALBEDO = vec3(0.006, 0.011, 0.024) + field_color.rgb * (boundary + inner + filament);
+    ALBEDO = vec3(0.006, 0.011, 0.024) + field_color.rgb * (boundary + inner);
 }

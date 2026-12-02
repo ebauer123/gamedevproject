@@ -73,6 +73,8 @@ var vault_duration := 0.26
 var roll_timer: float = 0.0
 var roll_duration: float = 0.55
 var roll_buffer_timer: float = 0.0
+var roll_view_pitch := 0.0
+var roll_view_drop := 0.0
 
 var hard_landing_timer: float = 0.0
 var coyote_timer: float = 0.0
@@ -674,14 +676,13 @@ func _set_crouch_height(crouching: bool) -> void:
 
 
 func _update_camera(delta: float) -> void:
-	var camera_blend := 1.0 - exp(-delta * 12.0)
+	var camera_blend := 1.0 - exp(-delta * (24.0 if current_state == State.ROLLING else 12.0))
 	var bob := Vector3.ZERO
 	var horiz_vel := Vector2(velocity.x, velocity.z).length()
 	if current_state == State.GROUND and horiz_vel > 1.0:
 		bob_cycle += delta * horiz_vel * 1.5
 		bob.x = sin(bob_cycle * 0.5) * 0.04
 		bob.y = absf(sin(bob_cycle)) * 0.04
-	camera.position = camera.position.lerp(bob, camera_blend)
 
 	var target_pitch := 0.0
 	var target_roll := 0.0
@@ -689,11 +690,11 @@ func _update_camera(delta: float) -> void:
 		State.WALLRUN_HORIZONTAL:
 			target_roll = wallrun_side * deg_to_rad(14.0)
 		State.ROLLING:
-			var progress := clampf(roll_timer / roll_duration, 0.0, 1.0)
-			target_pitch = -sin(progress * PI) * deg_to_rad(45.0)
-			target_roll = sin(progress * TAU) * deg_to_rad(15.0)
+			target_pitch = roll_view_pitch
+			bob = head.basis.inverse() * Vector3.DOWN * roll_view_drop
 		State.HARD_LANDING:
 			target_pitch = -deg_to_rad(18.0) * (hard_landing_timer / HARD_LANDING_DURATION)
+	camera.position = camera.position.lerp(bob, camera_blend)
 	var camera_pitch := lerpf(camera.rotation.x, target_pitch, camera_blend)
 	camera.rotation.x = clampf(
 		camera_pitch, -MAX_LOOK_PITCH - head.rotation.x, MAX_LOOK_PITCH - head.rotation.x

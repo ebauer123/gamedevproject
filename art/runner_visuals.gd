@@ -10,6 +10,7 @@ const LOOPING := [&"idle", &"walk", &"run", &"sprint", &"fall", &"wall_run_left"
 const RIGHT_REST := Vector3(0.245, -0.25, -0.52)
 const LEFT_REST := Vector3(-0.245, -0.285, -0.45)
 const FIRST_PERSON_BODY_BACK := 0.27
+const FIRST_PERSON_SLIDE_BODY_Z := 0.10
 const BACK_REVIEW := Vector3(-1.55, 1.54, 3.0)
 const FRONT_REVIEW := Vector3(-1.17, 1.39, -2.6)
 const SOFT_LANDING_TIME := 0.28
@@ -26,6 +27,8 @@ var orbit_camera: Camera3D
 var review_fill: OmniLight3D
 var body: Node3D
 var body_meshes: Array[Node] = []
+var body_skeleton: Skeleton3D
+var head_bone: int
 var full_pose: AnimationPlayer
 var right: Node3D
 var left: Node3D
@@ -45,6 +48,7 @@ var landing_strength := 0.0
 var active_clip: StringName = &"idle"
 var first_person_active := false
 var body_shadow_only := false
+var slide_legs_visible := false
 var gait_reversed := false
 var slide_pose_held := false
 
@@ -56,7 +60,10 @@ func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     body.name = "VectorRunner"
     add_child(body)
     body_meshes = body.find_children("*", "MeshInstance3D", true, false)
+    body_skeleton = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+    head_bone = body_skeleton.find_bone(&"Head")
     full_pose = body.find_child("AnimationPlayer", true, false) as AnimationPlayer
+    _adjust_slide_pose()
     for clip in LOOPING:
         full_pose.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
     full_pose.play(&"idle")
@@ -97,6 +104,27 @@ func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     player.soft_landed.connect(_on_soft_landing)
     _sync_camera_presentation(true)
 
+
+func _adjust_slide_pose() -> void:
+    var slide := full_pose.get_animation(&"slide").duplicate() as Animation
+    var animation_root := full_pose.get_node(full_pose.root_node)
+    var thigh_path := NodePath("%s:Thigh.R" % animation_root.get_path_to(body_skeleton))
+    var track := slide.find_track(thigh_path, Animation.TYPE_ROTATION_3D)
+    if track == -1:
+        return
+
+    # Lift the trailing boot clear of the roof while keeping the asymmetric slide.
+    var lift := Quaternion(Vector3.RIGHT, deg_to_rad(13.0))
+    for key in slide.track_get_key_count(track):
+        var rotation: Quaternion = slide.track_get_key_value(track, key)
+        slide.track_set_key_value(track, key, (lift * rotation).normalized())
+    var library := full_pose.get_animation_library(&"").duplicate() as AnimationLibrary
+    library.remove_animation(&"slide")
+    library.add_animation(&"slide", slide)
+    full_pose.remove_animation_library(&"")
+    full_pose.add_animation_library(&"", library)
+
+
 func _disable_viewmodel_shadows(model: Node3D) -> void:
     for geometry in model.find_children("*", "GeometryInstance3D", true, false):
         (geometry as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -109,17 +137,27 @@ func _sync_camera_presentation(force := false) -> void:
     var low_posture := player.current_state in [Player.State.SLIDING, Player.State.ROLLING] \
         or active_clip in [&"slide", &"roll"]
     var hide_full_body := in_first_person and (low_posture or player.head.position.y < 0.97)
-    if in_first_person == first_person_active and hide_full_body == body_shadow_only and not force:
+    var show_slide_legs := in_first_person and player.current_state == Player.State.SLIDING
+    if not force and in_first_person == first_person_active and hide_full_body == body_shadow_only \
+        and show_slide_legs == slide_legs_visible:
         return
+    if force or in_first_person != first_person_active:
+        body.position.z = FIRST_PERSON_BODY_BACK if in_first_person else 0.0
     first_person_active = in_first_person
     body_shadow_only = hide_full_body
-    body.position.z = FIRST_PERSON_BODY_BACK if in_first_person else 0.0
+    slide_legs_visible = show_slide_legs
     for node in body_meshes:
         var mesh := node as MeshInstance3D
-        var upper_body := String(mesh.name).begins_with("RunnerArms") \
+        var rig_part := String(mesh.name)
+        var hidden_in_first_person := rig_part.begins_with("RunnerArms") \
             or mesh.name in [&"RunnerBody_Hood", &"RunnerBody_Visor"]
-        mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
-            if hide_full_body or (in_first_person and upper_body) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        var hidden := in_first_person and (hidden_in_first_person or hide_full_body)
+        var slide_leg := rig_part.begins_with("RunnerLegs") \
+            and mesh.name not in [&"RunnerLegs_Waist", &"RunnerLegs_Belt", &"RunnerLegs_HipStrap"]
+        if show_slide_legs and slide_leg:
+            hidden = false
+        mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if hidden \
+            else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     right.visible = in_first_person
     left.visible = in_first_person
 
@@ -181,6 +219,7 @@ func reset_after_respawn() -> void:
     gait_reversed = false
     body.rotation.y = 0.0
     body.scale.y = 1.0
+    body.position.z = FIRST_PERSON_BODY_BACK if first_person_active else 0.0
     right.position = RIGHT_REST
     left.position = LEFT_REST
     right.rotation_degrees = Vector3(1.0, 12.0, -9.0)
@@ -212,8 +251,12 @@ func update_art(delta: float) -> void:
     # Compress the visual tuck around the feet to fit beneath the low ducts.
     var rig_height := SLIDE_RIG_HEIGHT if state == Player.State.SLIDING else 1.0
     body.scale.y = lerpf(body.scale.y, rig_height, 1.0 - exp(-delta * 20.0))
+    if first_person_active:
+        var body_z := FIRST_PERSON_SLIDE_BODY_Z if slide_legs_visible else FIRST_PERSON_BODY_BACK
+        body.position.z = lerpf(body.position.z, body_z, 1.0 - exp(-delta * 22.0))
     _update_body_facing(delta, state, clip, travel)
     _update_body_pose(clip, speed)
+    _update_roll_view(state)
 
     if get_viewport().get_camera_3d() == orbit_camera:
         _frame_runner()
@@ -224,6 +267,19 @@ func update_art(delta: float) -> void:
     if cast_flash_pending and _cast_phase() >= CAST_FLASH_PHASE:
         cast_flash_pending = false
         _cast_flash()
+
+
+func _update_roll_view(state: Player.State) -> void:
+    player.roll_view_pitch = 0.0
+    player.roll_view_drop = 0.0
+    if state != Player.State.ROLLING:
+        return
+
+    var head_pose := body_skeleton.get_bone_global_pose(head_bone)
+    # Follow the clip's tuck and recovery while keeping the horizon upright and the view above the roof.
+    var elevation: float = asin(clampf(-head_pose.basis.z.normalized().y, -1.0, 1.0))
+    player.roll_view_pitch = clampf(elevation * 0.47, deg_to_rad(-38.0), deg_to_rad(26.0))
+    player.roll_view_drop = clampf((0.92 - head_pose.origin.y) * 0.22, 0.0, 0.17)
 
 
 func _update_body_facing(delta: float, state: Player.State, clip: StringName, travel: Vector3) -> void:

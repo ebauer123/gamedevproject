@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec4 base_tone : source_color = vec4(0.87, 0.87, 0.84, 1.0);
 uniform vec4 inset_tone : source_color = vec4(0.27, 0.37, 0.42, 1.0);
 uniform bool glass_facade = false;
+uniform bool portal_panels = false;
 uniform vec2 module_size = vec2(2.5, 3.1);
 uniform vec2 tile_size = vec2(2.7, 2.7);
 uniform float tile_roughness : hint_range(0.0, 1.0) = 0.39;
@@ -68,5 +69,16 @@ void fragment() {
         ROUGHNESS = (is_deck ? tile_roughness : 0.60) + softened_grain * 0.16;
         SPECULAR = is_deck ? 0.46 : 0.34;
         METALLIC = 0.04;
+        if (portal_panels && !is_deck) {
+            vec2 from_center = abs(fract(uv) - 0.5);
+            float edge = 0.5 - max(from_center.x, from_center.y);
+            float aa = clamp(length(fwidth(uv)) * 0.6, 0.001, 0.04);
+            float outline = smoothstep(0.034 - aa, 0.034 + aa, edge)
+                * (1.0 - smoothstep(0.058 - aa, 0.058 + aa, edge));
+            float corner = smoothstep(0.25, 0.29, min(from_center.x, from_center.y));
+            float marking = outline * corner;
+            ALBEDO = mix(ALBEDO * (0.76 + 0.24 * smoothstep(0.03, 0.10, edge)), inset_tone.rgb, marking);
+            EMISSION = inset_tone.rgb * marking * 0.16;
+        }
     }
 }

@@ -353,15 +353,39 @@ func _send_key(key: Key, pressed: bool, echo: bool = false) -> void:
 	Input.flush_buffered_events()
 
 
-func _verify_rolls(player: Player) -> void:
+func _start_landing_roll(player: Player, look_pitch: float) -> void:
 	player.teleport_to(Vector3(3.8, 6.0, 6.0), 0.0)
-	player.head.rotation.x = deg_to_rad(-80.0)
+	player.head.rotation.x = look_pitch
 	Input.action_press("crouch")
 	for tick in 120:
 		await physics_frame
 		if player.current_state == Player.State.ROLLING:
 			break
+	Input.action_release("crouch")
+
+
+func _verify_rolls(player: Player) -> void:
+	await _start_landing_roll(player, 0.0)
 	_expect(player.current_state == Player.State.ROLLING, "Landing the drop while crouching starts a roll")
+	var saw_tuck := false
+	var saw_recovery := false
+	var lowest_view := 0.0
+	for tick in 32:
+		await physics_frame
+		var phase := player.roll_timer / player.roll_duration
+		if phase < 0.55 and player.camera.rotation_degrees.x < -15.0:
+			saw_tuck = true
+		if phase > 0.60 and player.camera.rotation_degrees.x > 8.0:
+			saw_recovery = true
+		lowest_view = minf(lowest_view, player.camera.position.y)
+	_expect(saw_tuck and saw_recovery and lowest_view < -0.07,
+		"The roll camera dips with the animated tuck and lifts as the runner recovers")
+	await _frames(42)
+	_expect(absf(player.camera.rotation_degrees.x) < 1.0 and absf(player.camera.position.y) < 0.01,
+		"The roll camera settles back into the player's aim (pitch %.2f, height offset %.3f)"
+		% [player.camera.rotation_degrees.x, player.camera.position.y])
+
+	await _start_landing_roll(player, deg_to_rad(-80.0))
 	var camera_points_back := false
 	var body_clears_view := false
 	var visuals := player.get_node("RunnerVisuals")
@@ -373,7 +397,6 @@ func _verify_rolls(player: Player) -> void:
 			body_clears_view = visuals.right.visible and visuals.left.visible \
 				and runner_legs.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_expect(body_clears_view, "The rolling rig clears the first-person view while hands remain visible")
-	Input.action_release("crouch")
 	_expect(not camera_points_back and is_equal_approx(player.head.rotation.x, deg_to_rad(-80.0)),
 		"Rolling with the camera pointed down keeps the view facing forward")
 
@@ -500,6 +523,17 @@ func _verify_slide_animation(player: Player) -> void:
 	_expect(player.current_state == Player.State.SLIDING and player.slide_timer < 0.0
 		and visuals.active_clip == &"slide" and skeleton.to_global(head_bone).y < 0.83,
 		"The runner holds the crouched slide pose while stalled beneath a duct")
+	var left_boot := visuals.body.find_child("RunnerLegs_ShoeL", true, false) as MeshInstance3D
+	var right_boot := visuals.body.find_child("RunnerLegs_ShoeR", true, false) as MeshInstance3D
+	var jacket := visuals.body.find_child("RunnerBody", true, false) as MeshInstance3D
+	var left_toe := skeleton.get_bone_global_pose(skeleton.find_bone("Toes.L")).origin
+	var right_toe := skeleton.get_bone_global_pose(skeleton.find_bone("Toes.R")).origin
+	_expect(left_boot.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		and right_boot.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		and player.camera.is_position_in_frustum(skeleton.to_global(left_toe))
+		and player.camera.is_position_in_frustum(skeleton.to_global(right_toe))
+		and jacket.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,
+		"Both extended boots enter the first-person slide view while the torso stays out of it")
 	Input.action_press("move_forward")
 	for tick in 65:
 		await physics_frame
