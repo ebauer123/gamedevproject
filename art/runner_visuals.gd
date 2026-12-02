@@ -159,6 +159,14 @@ func play_cast_preview(color: Color = Color("#34dbff")) -> void:
     projector_pose.seek(0.0, true)
     cast_flash_pending = true
 
+func reset_after_respawn() -> void:
+    preview_cast_remaining = 0.0
+    cast_flash_pending = false
+    landing_time = 0.0
+    prior_state = Movement.GROUND
+    prior_fall_speed = 0.0
+    _play_viewmodel_grips(Movement.GROUND)
+
 func _cast_flash() -> void:
     var direction := -right.global_basis.z.normalized()
     fx.pulse(cast_muzzle.global_position, direction, cast_color, 0.15)

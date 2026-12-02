@@ -43,7 +43,6 @@ var linked_portal: Portal
 
 func _ready() -> void:
 	build_visual()
-	body_entered.connect(_on_body_entered)
 
 
 ## Instances the portal art and tints the field surface. Public so tests can
@@ -118,22 +117,24 @@ static func travel_yaw(entry_normal: Vector3, exit_normal: Vector3) -> float:
 	return facing_yaw(-exit_normal) - facing_yaw(entry_normal)
 
 
-func _on_body_entered(body: Node3D) -> void:
-	if body is CharacterBody3D:
-		# Moving the player or changing their capsule during the overlap signal
-		# would modify physics objects while the server is flushing its queries.
-		_travel.call_deferred(body)
+func _physics_process(_delta: float) -> void:
+	if not is_instance_valid(linked_portal):
+		return
+	# Keep checking overlaps so a runner can turn into the portal after coming
+	# alongside it. This runs before the player can hit the supporting wall.
+	for body in get_overlapping_bodies():
+		if body is CharacterBody3D:
+			_travel(body)
 
 
 func _travel(body: CharacterBody3D) -> void:
-	if not is_instance_valid(body) or not is_instance_valid(linked_portal):
-		return
 	var now := Time.get_ticks_msec()
 	if now < int(body.get_meta(TRAVEL_COOLDOWN, 0)):
 		return
 
 	var entry_normal := outward_normal()
-	if (body.global_position - global_position).dot(entry_normal) < 0.0:
+	var inward_speed := -body.velocity.dot(entry_normal)
+	if inward_speed <= 0.05 or (body.global_position - global_position).dot(entry_normal) < 0.0:
 		return
 	var exit_normal := linked_portal.outward_normal()
 	var yaw_delta := travel_yaw(entry_normal, exit_normal)
@@ -141,11 +142,11 @@ func _travel(body: CharacterBody3D) -> void:
 	var feet_offset := body.global_position.y - global_position.y
 	var arrival := linked_portal.global_position + exit_normal * EXIT_PUSH + Vector3.UP * feet_offset
 	var arrival_transform := Transform3D(Basis(Vector3.UP, yaw), arrival)
-	if body.test_move(arrival_transform, Vector3.ZERO, null, body.safe_margin, true):
+	if not linked_portal._exit_is_clear(body, arrival_transform, exit_normal):
 		# A lower exit can put the matching entry height below its roof.
 		arrival.y = linked_portal.global_position.y - 0.9
 		arrival_transform.origin = arrival
-		if body.test_move(arrival_transform, Vector3.ZERO, null, body.safe_margin, true):
+		if not linked_portal._exit_is_clear(body, arrival_transform, exit_normal):
 			return
 
 	body.set_meta(TRAVEL_COOLDOWN, now + cooldown_msec)
@@ -159,3 +160,26 @@ func _travel(body: CharacterBody3D) -> void:
 	var sm := get_node_or_null("/root/SoundManager")
 	if sm:
 		sm.play("boost", 1.15, -3.0)
+
+
+func _exit_is_clear(body: CharacterBody3D, arrival: Transform3D, normal: Vector3) -> bool:
+	var mouth_distance := 0.45
+	var collider := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collider and collider.shape is CapsuleShape3D:
+		var capsule := collider.shape as CapsuleShape3D
+		var wall_normal := global_basis.z.normalized()
+		var outward_projection := wall_normal.dot(normal)
+		if outward_projection <= 0.001:
+			return false
+		# Project the upright capsule onto the actual wall normal for sloping walls.
+		var reach := capsule.radius + (capsule.height * 0.5 - capsule.radius) * absf(wall_normal.y)
+		var centre_height := arrival.origin.y - global_position.y + collider.position.y
+		var clearance := reach - centre_height * wall_normal.y + body.safe_margin * 2.0
+		mouth_distance = maxf(0.0, clearance / outward_projection)
+	if mouth_distance > EXIT_PUSH:
+		return false
+
+	var motion := normal * (EXIT_PUSH - mouth_distance)
+	var mouth := arrival
+	mouth.origin -= motion
+	return not body.test_move(mouth, motion, null, body.safe_margin, true)

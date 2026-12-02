@@ -49,6 +49,7 @@ var slide_timer: float = 0.0
 var wallrun_timer: float = 0.0
 var wallrun_side: float = 0.0 # -1 left, 1 right
 var wallrun_normal: Vector3 = Vector3.ZERO
+var wallrun_surface := RID()
 
 var mantle_start_pos: Vector3 = Vector3.ZERO
 var mantle_target_pos: Vector3 = Vector3.ZERO
@@ -76,7 +77,8 @@ const STANDING_HEIGHT := 1.8
 const CROUCH_HEIGHT := 0.8
 const LOW_MOVE_SPEED := 2.5
 
-# Dynamic FOV
+# View limits and dynamic FOV
+const MAX_LOOK_PITCH := deg_to_rad(85.0)
 const BASE_FOV: float = 75.0
 const SPRINT_FOV: float = 88.0
 const SLIDE_FOV: float = 93.0
@@ -118,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if current_state != State.ROLLING:
 			rotate_y(-event.relative.x * mouse_sensitivity)
 			head.rotate_x(-event.relative.y * mouse_sensitivity)
-			head.rotation.x = clampf(head.rotation.x, -deg_to_rad(85.0), deg_to_rad(85.0))
+			head.rotation.x = clampf(head.rotation.x, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
 	
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -336,7 +338,7 @@ func _state_wallrun_horizontal(delta: float) -> void:
 	# End of wall or timer expired
 	var active_wall := ray_wall_left if wallrun_side < 0.0 else ray_wall_right
 	active_wall.force_raycast_update()
-	if wallrun_timer <= 0.0 or not active_wall.is_colliding() or is_on_floor():
+	if wallrun_timer <= 0.0 or active_wall.get_collider_rid() != wallrun_surface or is_on_floor():
 		current_state = State.AIR
 
 # --- STATE: WALLRUN VERTICAL (TIC-TAC) ---
@@ -422,7 +424,9 @@ func _state_rolling(delta: float) -> void:
 	velocity.y = -0.5
 	move_and_slide()
 
-	if roll_timer >= roll_duration:
+	if not is_on_floor():
+		current_state = State.AIR
+	elif roll_timer >= roll_duration:
 		current_state = State.GROUND if _can_stand() else State.SLIDING
 		slide_timer = 0.0
 		momentum = 0.85 # Reward successful roll with high momentum!
@@ -459,25 +463,30 @@ func _start_slide() -> void:
 func _check_horizontal_wallrun() -> bool:
 	if momentum < 0.3:
 		return false
-	var left = ray_wall_left and ray_wall_left.is_colliding()
-	var right = ray_wall_right and ray_wall_right.is_colliding()
-	if not left and not right:
+	ray_wall_left.force_raycast_update()
+	ray_wall_right.force_raycast_update()
+	var ray := ray_wall_left if _can_wallrun_on(ray_wall_left) else ray_wall_right
+	if not _can_wallrun_on(ray):
 		return false
 
-	var ray = ray_wall_left if left else ray_wall_right
-	var normal = ray.get_collision_normal()
-	if absf(normal.y) < 0.25: # vertical wall
-		current_state = State.WALLRUN_HORIZONTAL
-		wallrun_timer = 1.3
-		wallrun_normal = normal
-		wallrun_side = -1.0 if left else 1.0
-		step_distance_accum = 0.0 # Prevents immediate overlap with wall_hit
-		velocity.y = maxf(velocity.y, 1.5)
-		var sm = get_node_or_null("/root/SoundManager")
-		if sm:
-			sm.play("wall_hit", 1.2)
-		return true
-	return false
+	current_state = State.WALLRUN_HORIZONTAL
+	wallrun_timer = 1.3
+	wallrun_normal = ray.get_collision_normal()
+	wallrun_surface = ray.get_collider_rid()
+	wallrun_side = -1.0 if ray == ray_wall_left else 1.0
+	step_distance_accum = 0.0
+	velocity.y = maxf(velocity.y, 1.5)
+	var sm := get_node_or_null("/root/SoundManager")
+	if sm:
+		sm.play("wall_hit", 1.2)
+	return true
+
+
+func _can_wallrun_on(ray: RayCast3D) -> bool:
+	# A kick or an expired timer must move the player away from this wall.
+	return ray.is_colliding() and ray.get_collider_rid() != wallrun_surface \
+		and absf(ray.get_collision_normal().y) < 0.25
+
 
 func _start_vertical_wallrun() -> void:
 	current_state = State.WALLRUN_VERTICAL
@@ -547,6 +556,7 @@ func _start_mantle() -> void:
 		sm.play("mantle", 1.0)
 
 func _handle_landing() -> void:
+	wallrun_surface = RID()
 	var impact = absf(previous_y_velocity)
 	var sm = get_node_or_null("/root/SoundManager")
 
@@ -622,7 +632,10 @@ func _update_camera(delta: float) -> void:
 			target_roll = sin(progress * TAU) * deg_to_rad(15.0)
 		State.HARD_LANDING:
 			target_pitch = -deg_to_rad(18.0) * (hard_landing_timer / 0.65)
-	camera.rotation.x = lerpf(camera.rotation.x, target_pitch, camera_blend)
+	var camera_pitch := lerpf(camera.rotation.x, target_pitch, camera_blend)
+	camera.rotation.x = clampf(
+		camera_pitch, -MAX_LOOK_PITCH - head.rotation.x, MAX_LOOK_PITCH - head.rotation.x
+	)
 	camera.rotation.z = lerpf(camera.rotation.z, target_roll, camera_blend)
 
 	# Dynamic FOV
@@ -656,6 +669,12 @@ func teleport_to(pos: Vector3, rot_y: float) -> void:
 	portal_airborne = false
 	head.rotation.x = 0.0
 	_reset_after_teleport()
+	var gun := get_node_or_null("PortalGun") as PortalGun
+	if gun:
+		gun.cancel_queued_cast()
+	var visuals := get_node_or_null("RunnerVisuals")
+	if visuals:
+		visuals.reset_after_respawn()
 
 
 func portal_exit(at_position: Vector3, yaw: float, out_velocity: Vector3) -> void:
@@ -674,6 +693,7 @@ func _reset_after_teleport() -> void:
 	previous_y_velocity = velocity.y
 	apex_y = global_position.y
 	step_distance_accum = 0.0
+	wallrun_surface = RID()
 	ledge_regrab_timer = 0.0
 	camera.position = Vector3.ZERO
 	camera.rotation = Vector3.ZERO

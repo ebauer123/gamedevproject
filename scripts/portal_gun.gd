@@ -48,6 +48,10 @@ func _physics_process(delta: float) -> void:
 		cast(_queued_color)
 
 
+func cancel_queued_cast() -> void:
+	_cast_queued = false
+
+
 ## Casts from the crosshair. Physics queries run during the physics tick.
 func cast(color: Portal.EndColor = Portal.EndColor.CYAN) -> bool:
 	if not camera.current or _cooldown_left > 0.0:
