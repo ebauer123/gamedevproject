@@ -32,6 +32,9 @@ func _run() -> void:
 func _verify_wallrun(player: Player) -> void:
 	await _start_wallrun(player)
 	_expect(player.current_state == Player.State.WALLRUN_HORIZONTAL, "The billboard starts a wallrun")
+	var right_roll := rad_to_deg(player.camera.rotation.z)
+	_expect(player.wallrun_side == 1.0 and right_roll > 8.0,
+		"The right wall uses the original positive camera roll (%.1f degrees)" % right_roll)
 	var wall_x := player.position.x
 	Input.action_press("jump")
 	await _frames(2)
@@ -46,9 +49,15 @@ func _verify_wallrun(player: Player) -> void:
 	await _frames(15)
 	_expect(player.current_state == Player.State.AIR, "An expired wallrun cannot renew itself on the same wall")
 
+	await _start_wallrun(player, 3.5)
+	var left_roll := rad_to_deg(player.camera.rotation.z)
+	_expect(player.current_state == Player.State.WALLRUN_HORIZONTAL
+		and player.wallrun_side == -1.0 and left_roll < -8.0,
+		"The left wall uses the original negative camera roll (%.1f degrees)" % left_roll)
 
-func _start_wallrun(player: Player) -> void:
-	player.teleport_to(Vector3(2.1, 4.65, -41.0), 0.0)
+
+func _start_wallrun(player: Player, start_x: float = 2.1) -> void:
+	player.teleport_to(Vector3(start_x, 4.65, -41.0), 0.0)
 	player.current_state = Player.State.AIR
 	player.momentum = 1.0
 	player.velocity = Vector3(0, 0, -8.0)

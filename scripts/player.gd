@@ -625,7 +625,7 @@ func _update_camera(delta: float) -> void:
 	var target_roll := 0.0
 	match current_state:
 		State.WALLRUN_HORIZONTAL:
-			target_roll = -wallrun_side * deg_to_rad(14.0)
+			target_roll = wallrun_side * deg_to_rad(14.0)
 		State.ROLLING:
 			var progress := clampf(roll_timer / roll_duration, 0.0, 1.0)
 			target_pitch = -sin(progress * PI) * deg_to_rad(45.0)
