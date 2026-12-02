@@ -5,18 +5,17 @@ const RIGHT_HAND := preload("res://art/models/right_gauntlet.glb")
 const LEFT_HAND := preload("res://art/models/left_glove.glb")
 const FX_SCRIPT := preload("res://art/vector_fx.gd")
 
-enum Movement { GROUND, AIR, SLIDING, WALLRUN_HORIZONTAL, WALLRUN_VERTICAL, HANGING, MANTLING, SPEED_VAULT, ROLLING, HARD_LANDING }
+const Player := preload("res://scripts/player.gd")
 
-const LOOPING := [&"idle", &"walk", &"run", &"sprint", &"fall", &"wall_run_left", &"wall_run_right", &"ledge_hang"]
+const LOOPING := [&"idle", &"walk", &"run", &"sprint", &"fall", &"wall_run_left", &"wall_run_right"]
 const RIGHT_REST := Vector3(0.245, -0.25, -0.52)
 const LEFT_REST := Vector3(-0.245, -0.285, -0.45)
 const FIRST_PERSON_BODY_BACK := 0.27
 const BACK_REVIEW := Vector3(-1.55, 1.54, 3.0)
 const FRONT_REVIEW := Vector3(-1.17, 1.39, -2.6)
 const SOFT_LANDING_TIME := 0.28
-const SPEED_VAULT_TIME := 0.26 # The vault window in the prototype controller.
 
-var player: CharacterBody3D
+var player: Player
 var first_person_camera: Camera3D
 var orbit_camera: Camera3D
 var review_fill: OmniLight3D
@@ -37,13 +36,13 @@ var preview_cast_remaining := 0.0
 var cast_flash_pending := false
 var cast_color := Color("#34dbff")
 var step_phase := 0.0
-var prior_state := Movement.GROUND
+var prior_state := Player.State.GROUND
 var prior_fall_speed := 0.0
 var landing_time := 0.0
 var active_clip: StringName = &"idle"
 var first_person_active := false
 
-func configure(character: CharacterBody3D, camera: Camera3D, effects: Node3D) -> void:
+func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     player = character
     first_person_camera = camera
     fx = effects
@@ -163,9 +162,9 @@ func reset_after_respawn() -> void:
     preview_cast_remaining = 0.0
     cast_flash_pending = false
     landing_time = 0.0
-    prior_state = Movement.GROUND
+    prior_state = Player.State.GROUND
     prior_fall_speed = 0.0
-    _play_viewmodel_grips(Movement.GROUND)
+    _play_viewmodel_grips(Player.State.GROUND)
 
 func _cast_flash() -> void:
     var direction := -right.global_basis.z.normalized()
@@ -174,14 +173,14 @@ func _cast_flash() -> void:
 
 func update_art(delta: float) -> void:
     _sync_camera_presentation()
-    var state: int = player.get("current_state")
+    var state := player.current_state
     var speed := Vector2(player.velocity.x, player.velocity.z).length()
     if preview_cast_remaining > 0.0:
         preview_cast_remaining = maxf(0.0, preview_cast_remaining - delta)
     if cast_flash_pending and projector_pose.current_animation_position >= 0.28:
         cast_flash_pending = false
         _cast_flash()
-    if state == Movement.GROUND and prior_state == Movement.AIR and prior_fall_speed < -3.2:
+    if state == Player.State.GROUND and prior_state == Player.State.AIR and prior_fall_speed < -3.2:
         landing_time = SOFT_LANDING_TIME
     else:
         landing_time = maxf(0.0, landing_time - delta)
@@ -189,7 +188,7 @@ func update_art(delta: float) -> void:
     if active_clip != clip:
         active_clip = clip
         full_pose.speed_scale = _clip_speed(clip, speed)
-        full_pose.play(clip, 0.045 if clip in [&"land", &"vault", &"mantle", &"roll"] else 0.085)
+        full_pose.play(clip, 0.045 if clip in [&"land", &"vault", &"roll"] else 0.085)
     elif clip in [&"walk", &"run", &"sprint"]:
         full_pose.speed_scale = _clip_speed(clip, speed)
     if get_viewport().get_camera_3d() == orbit_camera:
@@ -208,20 +207,18 @@ func _clip_speed(clip: StringName, speed: float) -> float:
         &"land":
             duration = SOFT_LANDING_TIME
         &"hard_land":
-            duration = float(player.get("hard_landing_timer"))
+            duration = player.hard_landing_timer
         &"vault":
-            duration = SPEED_VAULT_TIME
-        &"mantle":
-            duration = float(player.get("mantle_duration"))
+            duration = player.vault_duration
         &"roll":
-            duration = float(player.get("roll_duration"))
+            duration = player.roll_duration
     return full_pose.get_animation(clip).length / duration if duration > 0.0 else 1.0
 
 func _character_clip(state: int, speed: float) -> StringName:
-    if preview_cast_remaining > 0.0 and state == Movement.GROUND and speed < 1.0:
+    if preview_cast_remaining > 0.0 and state == Player.State.GROUND and speed < 1.0:
         return &"portal_cast"
     match state:
-        Movement.GROUND:
+        Player.State.GROUND:
             if landing_time > 0.0:
                 return &"land"
             if speed > 7.0:
@@ -229,23 +226,19 @@ func _character_clip(state: int, speed: float) -> StringName:
             if speed > 4.45:
                 return &"run"
             return &"walk" if speed > 0.38 else &"idle"
-        Movement.AIR:
+        Player.State.AIR:
             return &"jump" if player.velocity.y > 0.8 else &"fall"
-        Movement.SLIDING:
+        Player.State.SLIDING:
             return &"slide"
-        Movement.WALLRUN_HORIZONTAL:
-            return &"wall_run_left" if float(player.get("wallrun_side")) < 0.0 else &"wall_run_right"
-        Movement.WALLRUN_VERTICAL:
+        Player.State.WALLRUN_HORIZONTAL:
+            return &"wall_run_left" if player.wallrun_side < 0.0 else &"wall_run_right"
+        Player.State.WALL_JUMP:
             return &"wall_climb"
-        Movement.HANGING:
-            return &"ledge_hang"
-        Movement.MANTLING:
-            return &"mantle"
-        Movement.SPEED_VAULT:
+        Player.State.VAULTING:
             return &"vault"
-        Movement.ROLLING:
+        Player.State.ROLLING:
             return &"roll"
-        Movement.HARD_LANDING:
+        Player.State.HARD_LANDING:
             return &"hard_land"
     return &"idle"
 
@@ -253,17 +246,17 @@ func _play_viewmodel_grips(state: int) -> void:
     var left_grip: StringName = &"left_relaxed"
     var right_grip: StringName = &"relaxed"
     match state:
-        Movement.WALLRUN_HORIZONTAL:
-            if float(player.get("wallrun_side")) < 0.0:
+        Player.State.WALLRUN_HORIZONTAL:
+            if player.wallrun_side < 0.0:
                 left_grip = &"left_reach"
             else:
                 right_grip = &"reach"
-        Movement.WALLRUN_VERTICAL, Movement.HANGING, Movement.MANTLING:
+        Player.State.WALL_JUMP:
             left_grip = &"left_reach"
             right_grip = &"reach"
-        Movement.SPEED_VAULT:
+        Player.State.VAULTING:
             left_grip = &"left_reach"
-        Movement.SLIDING, Movement.ROLLING, Movement.HARD_LANDING:
+        Player.State.SLIDING, Player.State.ROLLING, Player.State.HARD_LANDING:
             left_grip = &"left_brace"
             right_grip = &"brace"
     if left_pose.assigned_animation != left_grip:
@@ -274,38 +267,38 @@ func _play_viewmodel_grips(state: int) -> void:
 func _update_first_person(delta: float, state: int, speed: float) -> void:
     step_phase = fmod(step_phase + delta * (4.4 + minf(speed, 16.0) * 0.73), TAU)
     var drive := clampf(speed / 11.5, 0.0, 1.0)
-    var swing := sin(step_phase) * drive if state == Movement.GROUND else 0.0
+    var swing := sin(step_phase) * drive if state == Player.State.GROUND else 0.0
     var right_target := RIGHT_REST + Vector3(0.014 * swing, 0.044 * swing, 0.05 * swing)
     var left_target := LEFT_REST - Vector3(0.016 * swing, 0.063 * swing, 0.05 * swing)
     var right_rotation := Vector3(1.0 + 9.0 * swing, 12.0, -9.0)
     var left_rotation := Vector3(4.0 - 12.0 * swing, -15.0, 11.0)
     match state:
-        Movement.SLIDING:
+        Player.State.SLIDING:
             right_target += Vector3(0.10, -0.08, -0.05)
             left_target += Vector3(-0.11, -0.04, -0.05)
             left_rotation = Vector3(13.0, -45.0, 18.0)
-        Movement.ROLLING, Movement.HARD_LANDING:
+        Player.State.ROLLING, Player.State.HARD_LANDING:
             right_target = Vector3(0.225, -0.20, -0.48)
             left_target = Vector3(-0.225, -0.19, -0.48)
             right_rotation.x = -38.0
             left_rotation.x = -34.0
-        Movement.WALLRUN_HORIZONTAL:
-            if float(player.get("wallrun_side")) < 0.0:
+        Player.State.WALLRUN_HORIZONTAL:
+            if player.wallrun_side < 0.0:
                 left_target = Vector3(-0.43, -0.19, -0.54)
                 left_rotation = Vector3(15.0, 24.0, -34.0)
             else:
                 right_target = Vector3(0.44, -0.22, -0.52)
                 right_rotation = Vector3(14.0, -28.0, 32.0)
-        Movement.WALLRUN_VERTICAL, Movement.HANGING, Movement.MANTLING:
+        Player.State.WALL_JUMP:
             left_target = Vector3(-0.25, -0.23, -0.55)
             left_rotation = Vector3(22.0, -18.0, 20.0)
             right_target = Vector3(0.26, -0.24, -0.55)
             right_rotation = Vector3(18.0, 16.0, -15.0)
-        Movement.SPEED_VAULT:
+        Player.State.VAULTING:
             left_target = Vector3(-0.17, -0.15, -0.59)
             left_rotation = Vector3(22.0, -18.0, 20.0)
             right_target.y -= 0.04
-        Movement.AIR:
+        Player.State.AIR:
             left_target.y += 0.055
             right_target.y -= 0.025
     if preview_cast_remaining > 0.0:

@@ -1,19 +1,15 @@
 extends CharacterBody3D
 
 # Grounded First-Person Parkour Controller (Mirror's Edge Style)
-# Features: Momentum build-up, Ledge Grab & Hanging, Mantling,
-# Skill Roll on landing, Hard Landing Stumble, Speed Vaulting,
-# Horizontal Wallrun, Vertical Wall Climb (Tic-Tac), and Realistic Footstep Cadence.
+# Momentum, slides, automatic vaults, wall jumps, wallruns, and landing rolls.
 
 enum State {
 	GROUND,
 	AIR,
 	SLIDING,
 	WALLRUN_HORIZONTAL,
-	WALLRUN_VERTICAL,
-	HANGING,
-	MANTLING,
-	SPEED_VAULT,
+	WALL_JUMP,
+	VAULTING,
 	ROLLING,
 	HARD_LANDING
 }
@@ -31,7 +27,8 @@ var current_state: State = State.GROUND
 
 var momentum: float = 0.0 # 0.0 to 1.0 (builds while running forward)
 var current_speed: float = 5.0
-var portal_airborne := false
+var preserve_air_speed := false
+var sprint_enabled := false
 
 # Node References
 @onready var head: Node3D = $Head
@@ -40,23 +37,32 @@ var portal_airborne := false
 @onready var ray_wall_left: RayCast3D = $RayWallLeft
 @onready var ray_wall_right: RayCast3D = $RayWallRight
 @onready var ray_wall_front: RayCast3D = $RayWallFront
-@onready var ray_chest: RayCast3D = $RayChest
-@onready var ray_head_clear: RayCast3D = $RayHeadClear
-@onready var ray_vault_down: RayCast3D = $RayVaultDown
+@onready var ray_vault_front: RayCast3D = $RayVaultFront
 
 # Timers & States
 var slide_timer: float = 0.0
 var wallrun_timer: float = 0.0
 var wallrun_side: float = 0.0 # -1 left, 1 right
-var wallrun_normal: Vector3 = Vector3.ZERO
+var wallrun_normal := Vector3.ZERO
+var wallrun_direction := Vector3.ZERO
+var wallrun_speed := 0.0
 var wallrun_surface := RID()
+var wall_jump_surface := RID()
+var wall_jump_normal := Vector3.ZERO
+var wall_jump_timer := 0.0
+var wall_boost_timer := 0.0
+var wall_boost_bonus := Vector3.ZERO
 
-var mantle_start_pos: Vector3 = Vector3.ZERO
-var mantle_target_pos: Vector3 = Vector3.ZERO
-var mantle_progress: float = 0.0
-var mantle_duration: float = 0.35
-var ledge_regrab_timer := 0.0
-var mantle_forward_armed := true
+const WALL_LOOK_LIMIT := deg_to_rad(110.0)
+const WALL_BOOST_DURATION := 0.2
+const WALL_BOOST_SPEED := 2.5
+
+var vault_start := Vector3.ZERO
+var vault_end := Vector3.ZERO
+var vault_direction := Vector3.ZERO
+var vault_speed := 0.0
+var vault_progress := 0.0
+var vault_duration := 0.26
 
 var roll_timer: float = 0.0
 var roll_duration: float = 0.55
@@ -116,15 +122,32 @@ func _add_action_key(action: String, key: Key) -> void:
 	InputMap.action_add_event(action, ev)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if current_state != State.ROLLING:
-			rotate_y(-event.relative.x * mouse_sensitivity)
-			head.rotate_x(-event.relative.y * mouse_sensitivity)
-			head.rotation.x = clampf(head.rotation.x, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
-	
+	if event.is_action_pressed("sprint"):
+		sprint_enabled = not sprint_enabled
+		get_viewport().set_input_as_handled()
+		return
+
+	var motion := event as InputEventMouseMotion
+	if motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and current_state != State.ROLLING:
+		_look(motion.relative)
+
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _look(relative: Vector2) -> void:
+	var look_yaw := -relative.x * mouse_sensitivity
+	if current_state == State.WALLRUN_HORIZONTAL:
+		# A backward entry can start outside the usual arc. Let the player turn
+		# back into it without pulling the camera away from their current view.
+		var minimum_yaw := minf(-WALL_LOOK_LIMIT, head.rotation.y)
+		var maximum_yaw := maxf(WALL_LOOK_LIMIT, head.rotation.y)
+		head.rotation.y = clampf(head.rotation.y + look_yaw, minimum_yaw, maximum_yaw)
+	else:
+		rotate_y(look_yaw)
+	head.rotation.x = clampf(head.rotation.x - relative.y * mouse_sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
+
 
 func _physics_process(delta: float) -> void:
 	# Fall void check
@@ -142,14 +165,13 @@ func _physics_process(delta: float) -> void:
 	# Decrement buffers
 	jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
 	roll_buffer_timer = maxf(0.0, roll_buffer_timer - delta)
-	ledge_regrab_timer = maxf(0.0, ledge_regrab_timer - delta)
 	if Input.is_action_just_pressed("jump"):
 		jump_buffer_timer = 0.16
 	if Input.is_action_just_pressed("crouch"):
 		roll_buffer_timer = 0.32
 
 	if current_state != State.AIR:
-		portal_airborne = false
+		preserve_air_speed = false
 
 	match current_state:
 		State.GROUND:
@@ -160,14 +182,10 @@ func _physics_process(delta: float) -> void:
 			_state_sliding(delta)
 		State.WALLRUN_HORIZONTAL:
 			_state_wallrun_horizontal(delta)
-		State.WALLRUN_VERTICAL:
-			_state_wallrun_vertical(delta)
-		State.HANGING:
-			_state_hanging(delta)
-		State.MANTLING:
-			_state_mantling(delta)
-		State.SPEED_VAULT:
-			_state_speed_vault(delta)
+		State.WALL_JUMP:
+			_state_wall_jump(delta)
+		State.VAULTING:
+			_state_vaulting(delta)
 		State.ROLLING:
 			_state_rolling(delta)
 		State.HARD_LANDING:
@@ -190,27 +208,22 @@ func _state_ground(delta: float) -> void:
 
 	coyote_timer = 0.15
 	var input_vec = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var is_sprinting = Input.is_action_pressed("sprint")
 	var is_moving_forward = input_vec.y < -0.3
 
 	# Momentum build-up (Flow)
 	if is_moving_forward:
-		var build_rate = 0.6 if is_sprinting else 0.4
+		var build_rate = 0.6 if sprint_enabled else 0.4
 		momentum = minf(1.0, momentum + delta * build_rate)
 	else:
 		momentum = maxf(0.0, momentum - delta * 1.5)
 
 	# Calculate current target speed
-	var target_max = max_sprint_speed if is_sprinting else jog_speed
+	var target_max = max_sprint_speed if sprint_enabled else jog_speed
 	current_speed = lerpf(walk_speed, target_max, momentum)
 
-	# Jump execution
+	if is_moving_forward and _try_auto_vault(1.3):
+		return
 	if jump_buffer_timer > 0.0:
-		jump_buffer_timer = 0.0
-		# Check for low obstacle speed vault
-		if _can_speed_vault():
-			_start_speed_vault()
-			return
 		_execute_jump()
 		return
 
@@ -240,45 +253,65 @@ func _state_air(delta: float) -> void:
 	coyote_timer = maxf(0.0, coyote_timer - delta)
 	apex_y = maxf(apex_y, global_position.y)
 
-	# Jump during coyote time
-	if jump_buffer_timer > 0.0 and coyote_timer > 0.0:
-		jump_buffer_timer = 0.0
-		coyote_timer = 0.0
-		_execute_jump()
-		return
+	if wall_boost_timer > 0.0:
+		_update_wall_boost(delta)
+	else:
+		if _try_air_traversal():
+			return
+		_steer_in_air(delta)
 
-	# Check for Ledge Grab / Hang while airborne & falling
-	if velocity.y < 1.0 and _check_ledge_grab():
-		return
-
-	# Check for Vertical Wall Climb (Tic-Tac) when facing wall & jumping
-	if jump_buffer_timer > 0.0 and ray_wall_front and ray_wall_front.is_colliding():
-		jump_buffer_timer = 0.0
-		_start_vertical_wallrun()
-		return
-
-	# Check for Horizontal Wallrun
-	if _check_horizontal_wallrun():
-		return
-
-	# Apply realistic gravity
 	velocity.y -= gravity * delta
-
-	# Controlled air-strafe preserving forward momentum
-	var input_vec = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if input_vec.length() > 0.1:
-		var air_dir := (transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
-		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
-		var steer_speed := maxf(current_speed, horizontal_speed) if portal_airborne else current_speed
-		velocity.x = move_toward(velocity.x, air_dir.x * steer_speed, 14.0 * delta)
-		velocity.z = move_toward(velocity.z, air_dir.z * steer_speed, 14.0 * delta)
-
 	move_and_slide()
 
-	# Landing detection
 	if is_on_floor():
-		portal_airborne = false
+		preserve_air_speed = false
 		_handle_landing()
+
+
+func _try_air_traversal() -> bool:
+	if jump_buffer_timer > 0.0 and coyote_timer > 0.0:
+		_execute_jump()
+		return true
+
+	if wall_jump_surface.is_valid() and not _has_wall_contact(wall_jump_surface, wall_jump_normal):
+		wall_jump_surface = RID()
+
+	var side_wall := _find_side_wall()
+	if jump_buffer_timer > 0.0:
+		if wall_jump_surface.is_valid():
+			_wall_turn_kick()
+			return true
+		if side_wall and velocity.dot(side_wall.get_collision_normal()) < -0.1:
+			_start_wall_boost(side_wall.get_collision_normal(), side_wall.get_collider_rid())
+			return true
+		if _try_wall_jump():
+			return true
+
+	var approaching_ledge := velocity.dot(-global_basis.z) > 0.2 \
+		or Input.get_axis("move_back", "move_forward") > 0.3
+	if approaching_ledge and _try_auto_vault(1.75):
+		return true
+	if momentum < 0.3 or not side_wall:
+		return false
+
+	var tangent := side_wall.get_collision_normal().cross(Vector3.UP).normalized()
+	var along_wall := velocity.dot(tangent)
+	if absf(along_wall) < 1.0:
+		return false
+	_start_wallrun(side_wall, tangent if along_wall > 0.0 else -tangent)
+	return true
+
+
+func _steer_in_air(delta: float) -> void:
+	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if input_vec.length() <= 0.1:
+		return
+	var air_dir := (transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
+	var horizontal_speed := velocity.slide(Vector3.UP).length()
+	var steer_speed := maxf(current_speed, horizontal_speed) if preserve_air_speed else current_speed
+	velocity.x = move_toward(velocity.x, air_dir.x * steer_speed, 14.0 * delta)
+	velocity.z = move_toward(velocity.z, air_dir.z * steer_speed, 14.0 * delta)
+
 
 # --- STATE: SLIDING ---
 func _state_sliding(delta: float) -> void:
@@ -307,110 +340,63 @@ func _state_sliding(delta: float) -> void:
 # --- STATE: WALLRUN HORIZONTAL ---
 func _state_wallrun_horizontal(delta: float) -> void:
 	wallrun_timer -= delta
-
-	# Low wall gravity
-	velocity.y = maxf(velocity.y - (gravity * 0.22) * delta, -2.5)
-
-	# Wall tangent direction
-	var wall_forward = wallrun_normal.cross(Vector3.UP)
-	if wall_forward.dot(-transform.basis.z) < 0.0:
-		wall_forward = -wall_forward
-
-	velocity.x = wall_forward.x * (max_sprint_speed * 1.05)
-	velocity.z = wall_forward.z * (max_sprint_speed * 1.05)
-
-	move_and_slide()
-	
-	var wallrun_speed := max_sprint_speed * 1.05
-	_process_footsteps(delta, wallrun_speed, "wallrun_step")
-
-	# Wall jump off
 	if jump_buffer_timer > 0.0:
-		jump_buffer_timer = 0.0
-		var kick_dir = (wallrun_normal * 6.5 + wall_forward * 4.0 + Vector3.UP * 6.8).normalized()
-		velocity = kick_dir * 9.0
-		var sm = get_node_or_null("/root/SoundManager")
-		if sm:
-			sm.play("wall_hit", 1.1)
-		current_state = State.AIR
+		_start_wall_boost(wallrun_normal, wallrun_surface)
 		return
 
-	# End of wall or timer expired
-	var active_wall := ray_wall_left if wallrun_side < 0.0 else ray_wall_right
-	active_wall.force_raycast_update()
-	if wallrun_timer <= 0.0 or active_wall.get_collider_rid() != wallrun_surface or is_on_floor():
-		current_state = State.AIR
+	var vertical_speed := maxf(velocity.y - gravity * 0.22 * delta, -2.5)
+	velocity = wallrun_direction * wallrun_speed + Vector3.UP * vertical_speed
+	move_and_slide()
+	_process_footsteps(delta, wallrun_speed, "wallrun_step")
 
-# --- STATE: WALLRUN VERTICAL (TIC-TAC) ---
-func _state_wallrun_vertical(delta: float) -> void:
-	wallrun_timer -= delta
+	if is_on_floor():
+		_end_wallrun()
+		_handle_landing()
+	elif wallrun_timer <= 0.0 or not _has_wall_contact(wallrun_surface, wallrun_normal):
+		_end_wallrun()
+
+
+func _end_wallrun() -> void:
+	# Hand the free-look yaw back to the body without moving the view.
+	global_rotation.y += head.rotation.y
+	head.rotation.y = 0.0
+	current_state = State.AIR
+
+
+func _state_wall_jump(delta: float) -> void:
+	if jump_buffer_timer > 0.0 and _has_wall_contact(wall_jump_surface, wall_jump_normal):
+		_wall_turn_kick()
+		return
+
+	wall_jump_timer -= delta
 	velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
 	velocity.y -= gravity * 0.6 * delta
-
 	move_and_slide()
-	
-	var climb_speed := absf(velocity.y)
-	if climb_speed > 0.5:
-		_process_footsteps(delta, climb_speed, "wallrun_step")
 
-	# Check if we can grab a ledge at the top
-	if _check_ledge_grab():
+	if absf(velocity.y) > 0.5:
+		_process_footsteps(delta, absf(velocity.y), "wallrun_step")
+	if _try_auto_vault(1.75):
 		return
-
-	# Wall kick-off
-	if jump_buffer_timer > 0.0 and wallrun_timer < 0.3:
-		jump_buffer_timer = 0.0
-		var kick = transform.basis.z * 6.0 + Vector3.UP * 5.5
-		velocity = kick
-		var sm = get_node_or_null("/root/SoundManager")
-		if sm:
-			sm.play("wall_hit")
-		current_state = State.AIR
-		return
-
-	if wallrun_timer <= 0.0:
+	if is_on_floor():
+		_handle_landing()
+	elif wall_jump_timer <= 0.0:
 		current_state = State.AIR
 
-# --- STATE: HANGING ---
-func _state_hanging(_delta: float) -> void:
-	velocity = Vector3.ZERO
-	if not Input.is_action_pressed("move_forward"):
-		mantle_forward_armed = true
-	if Input.is_action_just_pressed("jump") or (mantle_forward_armed and Input.is_action_just_pressed("move_forward")):
-		jump_buffer_timer = 0.0
-		_start_mantle()
-		return
-	# Drop down
-	if Input.is_action_just_pressed("crouch") or Input.is_action_pressed("move_back"):
-		current_state = State.AIR
-		ledge_regrab_timer = 0.25
-		velocity = (global_position - mantle_target_pos).slide(Vector3.UP).normalized() * 1.5 + Vector3.DOWN
 
-# --- STATE: MANTLING ---
-func _state_mantling(delta: float) -> void:
-	mantle_progress = minf(mantle_progress + delta / mantle_duration, 1.0)
-	var above_start := Vector3(mantle_start_pos.x, mantle_target_pos.y, mantle_start_pos.z)
-	var next_pos := mantle_start_pos.lerp(above_start, smoothstep(0.0, 0.65, mantle_progress))
-	next_pos = next_pos.lerp(mantle_target_pos, smoothstep(0.65, 1.0, mantle_progress))
+func _state_vaulting(delta: float) -> void:
+	vault_progress = minf(vault_progress + delta / vault_duration, 1.0)
+	var above_start := Vector3(vault_start.x, vault_end.y, vault_start.z)
+	var next_pos := vault_start.lerp(above_start, smoothstep(0.0, 0.60, vault_progress))
+	next_pos = next_pos.lerp(vault_end, smoothstep(0.60, 1.0, vault_progress))
 	if test_move(global_transform, next_pos - global_position):
 		current_state = State.AIR
 		return
 	global_position = next_pos
-
-	if mantle_progress >= 1.0:
+	if vault_progress >= 1.0:
 		current_state = State.AIR
-		momentum = 0.6
-		velocity = (mantle_target_pos - above_start).normalized() * jog_speed
+		velocity = vault_direction * vault_speed
 
-# --- STATE: SPEED VAULT ---
-func _state_speed_vault(delta: float) -> void:
-	mantle_progress += delta / 0.26
-	global_position = mantle_start_pos.lerp(mantle_target_pos, minf(mantle_progress, 1.0))
-
-	if mantle_progress >= 1.0:
-		current_state = State.GROUND
-		velocity = -transform.basis.z * current_speed
 
 # --- STATE: ROLLING ---
 func _state_rolling(delta: float) -> void:
@@ -443,6 +429,8 @@ func _state_hard_landing(delta: float) -> void:
 # --- HELPER FUNCTIONS ---
 
 func _execute_jump() -> void:
+	jump_buffer_timer = 0.0
+	coyote_timer = 0.0
 	velocity.y = jump_velocity
 	current_state = State.AIR
 	apex_y = global_position.y
@@ -460,103 +448,168 @@ func _start_slide() -> void:
 	if sm:
 		sm.play("slide", 1.0)
 
-func _check_horizontal_wallrun() -> bool:
-	if momentum < 0.3:
-		return false
+func _find_side_wall() -> RayCast3D:
 	ray_wall_left.force_raycast_update()
 	ray_wall_right.force_raycast_update()
-	var ray := ray_wall_left if _can_wallrun_on(ray_wall_left) else ray_wall_right
-	if not _can_wallrun_on(ray):
-		return false
+	if _can_wallrun_on(ray_wall_left):
+		return ray_wall_left
+	if _can_wallrun_on(ray_wall_right):
+		return ray_wall_right
+	return null
 
+
+func _can_wallrun_on(ray: RayCast3D) -> bool:
+	if not ray.is_colliding() or ray.get_collider_rid() == wallrun_surface:
+		return false
+	var normal := ray.get_collision_normal()
+	return absf(normal.y) < 0.25 and velocity.dot(normal) <= 0.5
+
+
+func _start_wallrun(ray: RayCast3D, direction: Vector3) -> void:
 	current_state = State.WALLRUN_HORIZONTAL
 	wallrun_timer = 1.3
-	wallrun_normal = ray.get_collision_normal()
+	wallrun_normal = ray.get_collision_normal().slide(Vector3.UP).normalized()
 	wallrun_surface = ray.get_collider_rid()
-	wallrun_side = -1.0 if ray == ray_wall_left else 1.0
+	wallrun_direction = direction
+	wallrun_speed = maxf(velocity.slide(Vector3.UP).length(), max_sprint_speed * 1.05)
+	var look_yaw := global_rotation.y
+	global_rotation.y = _facing_yaw(wallrun_direction)
+	wallrun_side = -1.0 if global_basis.x.dot(wallrun_normal) > 0.0 else 1.0
+	head.rotation.y = wrapf(look_yaw - global_rotation.y, -PI, PI)
 	step_distance_accum = 0.0
 	velocity.y = maxf(velocity.y, 1.5)
 	var sm := get_node_or_null("/root/SoundManager")
 	if sm:
 		sm.play("wall_hit", 1.2)
-	return true
 
 
-func _can_wallrun_on(ray: RayCast3D) -> bool:
-	# A kick or an expired timer must move the player away from this wall.
-	return ray.is_colliding() and ray.get_collider_rid() != wallrun_surface \
-		and absf(ray.get_collision_normal().y) < 0.25
+func _start_wall_boost(normal: Vector3, surface: RID) -> void:
+	var direction := -camera.global_basis.z
+	var outward := normal.slide(Vector3.UP).normalized()
+	if direction.dot(outward) < 0.25:
+		# Make room for the capsule when the player aims along or into the wall.
+		var tangent := direction.slide(outward).limit_length(sqrt(1.0 - 0.25 * 0.25))
+		direction = (tangent + outward * 0.25).normalized()
 
-
-func _start_vertical_wallrun() -> void:
-	current_state = State.WALLRUN_VERTICAL
-	wallrun_timer = 0.45
-	step_distance_accum = 0.0 # Prevents immediate overlap with wall_hit
-	velocity.y = 6.2
-	var sm = get_node_or_null("/root/SoundManager")
-	if sm:
-		sm.play("wall_hit", 0.95)
-
-func _check_ledge_grab() -> bool:
-	if ledge_regrab_timer > 0.0:
-		return false
-	ray_chest.force_raycast_update()
-	ray_head_clear.force_raycast_update()
-	if not ray_chest.is_colliding() or ray_head_clear.is_colliding():
-		return false
-	ray_vault_down.force_raycast_update()
-	if not ray_vault_down.is_colliding() or ray_vault_down.get_collision_normal().y < 0.7:
-		return false
-
-	var ledge_top := ray_vault_down.get_collision_point()
-	var ledge_height := ledge_top.y - global_position.y
-	if ledge_height <= 0.8 or ledge_height >= 2.3:
-		return false
-
-	var target := ledge_top - global_basis.z * 0.45 + Vector3.UP * 0.04
-	if test_move(Transform3D(global_basis, target), Vector3.ZERO, null, safe_margin, true):
-		return false
-	mantle_target_pos = target
-	mantle_forward_armed = not Input.is_action_pressed("move_forward")
-	current_state = State.HANGING
-	velocity = Vector3.ZERO
-	global_position.y = ledge_top.y - 1.45
+	var speed := maxf(velocity.slide(Vector3.UP).length(), current_speed)
+	if current_state == State.WALLRUN_HORIZONTAL:
+		speed = maxf(speed, wallrun_speed)
+		_end_wallrun()
+	wall_boost_bonus = direction * WALL_BOOST_SPEED
+	wall_boost_timer = WALL_BOOST_DURATION
+	preserve_air_speed = true
+	wallrun_surface = surface
+	jump_buffer_timer = 0.0
+	var lift := 2.0 * (1.0 - absf(direction.y))
+	velocity = direction * speed + wall_boost_bonus + Vector3.UP * lift
 	var sm := get_node_or_null("/root/SoundManager")
 	if sm:
-		sm.play("grab", randf_range(0.95, 1.05))
+		sm.play("wall_hit", 1.1)
+
+
+func _update_wall_boost(delta: float) -> void:
+	# A collision already removes the portion of the bonus aimed into it.
+	for index in get_slide_collision_count():
+		var normal := get_slide_collision(index).get_normal()
+		if wall_boost_bonus.dot(normal) < 0.0:
+			wall_boost_bonus = wall_boost_bonus.slide(normal)
+
+	var fade_rate := 2.0 / WALL_BOOST_DURATION
+	var previous_fraction := minf(1.0, wall_boost_timer * fade_rate)
+	wall_boost_timer = maxf(0.0, wall_boost_timer - delta)
+	var current_fraction := minf(1.0, wall_boost_timer * fade_rate)
+	velocity -= wall_boost_bonus * (previous_fraction - current_fraction)
+
+
+func _try_wall_jump() -> bool:
+	ray_wall_front.force_raycast_update()
+	if not ray_wall_front.is_colliding():
+		return false
+	var normal := ray_wall_front.get_collision_normal()
+	if absf(normal.y) >= 0.25:
+		return false
+
+	current_state = State.WALL_JUMP
+	wall_jump_surface = ray_wall_front.get_collider_rid()
+	wall_jump_normal = normal.slide(Vector3.UP).normalized()
+	wall_jump_timer = 0.45
+	jump_buffer_timer = 0.0
+	step_distance_accum = 0.0
+	velocity.y = 6.2
+	var sm := get_node_or_null("/root/SoundManager")
+	if sm:
+		sm.play("wall_hit", 0.95)
 	return true
 
-func _can_speed_vault() -> bool:
-	if momentum < 0.4:
-		return false
-	if ray_chest and ray_chest.is_colliding() and not ray_head_clear.is_colliding():
-		ray_vault_down.force_raycast_update()
-		if ray_vault_down.is_colliding():
-			var hit_pt = ray_vault_down.get_collision_point()
-			var h_diff = hit_pt.y - global_position.y
-			return h_diff > 0.4 and h_diff < 1.3
-	return false
 
-func _start_speed_vault() -> void:
-	current_state = State.SPEED_VAULT
-	mantle_start_pos = global_position
-	var hit_pt = ray_vault_down.get_collision_point()
-	mantle_target_pos = hit_pt + Vector3(0.0, 1.0, 0.0) + (-transform.basis.z * 1.0)
-	mantle_progress = 0.0
-	var sm = get_node_or_null("/root/SoundManager")
+func _wall_turn_kick() -> void:
+	jump_buffer_timer = 0.0
+	wallrun_surface = wall_jump_surface
+	current_state = State.AIR
+	global_rotation.y = _facing_yaw(wall_jump_normal)
+	velocity = wall_jump_normal * 6.0 + Vector3.UP * 5.5
+	var sm := get_node_or_null("/root/SoundManager")
+	if sm:
+		sm.play("wall_hit")
+
+
+func _has_wall_contact(surface: RID, normal: Vector3) -> bool:
+	var collision := KinematicCollision3D.new()
+	return test_move(global_transform, -normal * 0.5, collision) and collision.get_collider_rid() == surface
+
+
+func _world_ray(start: Vector3, end: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(start, end, 1, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _facing_yaw(direction: Vector3) -> float:
+	return atan2(-direction.x, -direction.z)
+
+
+func _try_auto_vault(max_height: float) -> bool:
+	ray_vault_front.force_raycast_update()
+	if not ray_vault_front.is_colliding() or absf(ray_vault_front.get_collision_normal().y) >= 0.25:
+		return false
+
+	var forward := -global_basis.z
+	var top_probe := ray_vault_front.get_collision_point() + forward * 0.55
+	top_probe.y = global_position.y + max_height + 0.08
+	var top := _world_ray(top_probe, top_probe - Vector3.UP * max_height)
+	if top.is_empty() or (top.normal as Vector3).y < 0.7:
+		return false
+	var ledge_top: Vector3 = top.position
+	var rise := ledge_top.y - global_position.y
+	if rise < 0.30 or rise > max_height:
+		return false
+
+	var target := ledge_top + Vector3.UP * 0.04
+	var above_start := Vector3(global_position.x, target.y, global_position.z)
+	if test_move(global_transform, above_start - global_position) \
+			or test_move(Transform3D(global_basis, above_start), target - above_start) \
+			or test_move(Transform3D(global_basis, target), Vector3.ZERO, null, safe_margin, true):
+		return false
+
+	vault_start = global_position
+	vault_end = target
+	vault_direction = (target - above_start).normalized()
+	vault_speed = maxf(current_speed, velocity.slide(Vector3.UP).length())
+	vault_duration = 0.26 if rise <= 1.3 else 0.35
+	vault_progress = 0.0
+	jump_buffer_timer = 0.0
+	coyote_timer = 0.0
+	current_state = State.VAULTING
+	velocity = Vector3.ZERO
+	var sm := get_node_or_null("/root/SoundManager")
 	if sm:
 		sm.play("mantle", 1.2)
+	return true
 
-func _start_mantle() -> void:
-	current_state = State.MANTLING
-	mantle_start_pos = global_position
-	mantle_progress = 0.0
-	var sm = get_node_or_null("/root/SoundManager")
-	if sm:
-		sm.play("mantle", 1.0)
 
 func _handle_landing() -> void:
 	wallrun_surface = RID()
+	wall_jump_surface = RID()
+	wall_boost_timer = 0.0
 	var impact = absf(previous_y_velocity)
 	var sm = get_node_or_null("/root/SoundManager")
 
@@ -650,11 +703,16 @@ func _update_camera(delta: float) -> void:
 
 # Springboard integration (e.g. stepping on an AC unit or vault box)
 func springboard_launch(horizontal_boost: float, vertical_lift: float) -> void:
+	if current_state == State.WALLRUN_HORIZONTAL:
+		_end_wallrun()
 	var forward = -transform.basis.z
 	velocity.x = forward.x * horizontal_boost
 	velocity.z = forward.z * horizontal_boost
 	velocity.y = vertical_lift
 	current_state = State.AIR
+	preserve_air_speed = true
+	wall_boost_timer = 0.0
+	coyote_timer = 0.0
 	momentum = 1.0
 	var sm = get_node_or_null("/root/SoundManager")
 	if sm:
@@ -666,8 +724,8 @@ func teleport_to(pos: Vector3, rot_y: float) -> void:
 	current_state = State.GROUND
 	velocity = Vector3.ZERO
 	momentum = 0.0
-	portal_airborne = false
-	head.rotation.x = 0.0
+	preserve_air_speed = false
+	head.rotation = Vector3.ZERO
 	_reset_after_teleport()
 	var gun := get_node_or_null("PortalGun") as PortalGun
 	if gun:
@@ -679,10 +737,11 @@ func teleport_to(pos: Vector3, rot_y: float) -> void:
 
 func portal_exit(at_position: Vector3, yaw: float, out_velocity: Vector3) -> void:
 	global_position = at_position
-	global_rotation.y = yaw
+	global_rotation.y = yaw + head.rotation.y
+	head.rotation.y = 0.0
 	current_state = State.AIR
 	velocity = out_velocity
-	portal_airborne = true
+	preserve_air_speed = true
 	_reset_after_teleport()
 
 
@@ -694,7 +753,8 @@ func _reset_after_teleport() -> void:
 	apex_y = global_position.y
 	step_distance_accum = 0.0
 	wallrun_surface = RID()
-	ledge_regrab_timer = 0.0
+	wall_jump_surface = RID()
+	wall_boost_timer = 0.0
 	camera.position = Vector3.ZERO
 	camera.rotation = Vector3.ZERO
 	reset_physics_interpolation()

@@ -11,16 +11,14 @@ A grounded, physics-based first-person parkour game inspired by *Mirror's Edge*.
 | **Move** | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Ground movement. Running continuously forward builds **Momentum (Flow)**. |
 | **Look** | Mouse | First-person camera with authentic Runner Dot to prevent motion sickness. |
 | **Jump** | <kbd>Space</kbd> | Jump distance scales with forward momentum (no arcade double jumps!). |
-| **Sprint** | Hold <kbd>Shift</kbd> | Accelerates your flow up to top sprint speed (10.2 m/s). |
+| **Sprint** | Press <kbd>Shift</kbd> | Toggles sprint mode. Keep moving forward to build flow up to 10.2 m/s. |
 | **Slide** | Press / Hold <kbd>Ctrl</kbd> or <kbd>C</kbd> | Slide under low ventilation ducts and pipes while sprinting. |
-| **Ledge Grab & Hang** | Airborne towards a ledge | Player grabs the parapet edge with their hands. |
-| **Mantle Up** | <kbd>W</kbd> or <kbd>Space</kbd> (while hanging) | Pulls up onto the roof ledge smoothly and continues running. |
-| **Drop from Ledge** | <kbd>S</kbd> or <kbd>Ctrl</kbd> (while hanging) | Lets go of the ledge and drops down. |
-| **Speed Vault** | <kbd>Space</kbd> near low obstacle | Clean one-handed speed vault over AC units without breaking stride. |
+| **Auto-vault** | Move toward a reachable ledge or low obstacle | Vaults automatically when the path and landing are clear. |
 | **Skill Roll** | Press <kbd>Ctrl</kbd> before high drop impact | Braces through a forward roll, absorbing impact and preserving sprint momentum. |
-| **Hard Landing** | Fail to roll from high drop | Impact slam and stumble: immobilizes player for 0.65s and resets momentum. |
-| **Vertical Wall Climb (Tic-Tac)** | Run at a high wall + <kbd>Space</kbd> | Kicks off the wall upward to reach high ledges or grab parapets. |
-| **Wallrun (Horizontal)** | Run along a vertical wall + jump | Wallruns along red panels with 14° camera tilt. Press <kbd>Space</kbd> to kick off! |
+| **Hard Landing** | Fail to roll from high drop | Impact slam and stumble immobilizes the runner for 0.65s and resets momentum. |
+| **Wall Jump** | Press <kbd>Space</kbd> against a wall while airborne | Rise once per wall contact. Press <kbd>Space</kbd> again to turn and kick away. |
+| **Wallrun** | Jump alongside a vertical wall with momentum | Run along the wall and look around with the mouse. |
+| **Wall-Boost** | Press <kbd>Space</kbd> during a wallrun or just before reaching a side wall | Launches in the direction you aim, with a brief speed boost and clearance from the wall. |
 | **Place portals** | Left click or <kbd>Q</kbd> for cyan, right click for purple | Place both on marked walls, then enter either opening to cross. |
 | **Restart Checkpoint** | <kbd>R</kbd> | Respawns instantly at the current rooftop checkpoint. |
 | **Pause Menu** | <kbd>Esc</kbd> | Releases mouse and opens the pause menu. |
@@ -48,7 +46,7 @@ True to *Mirror's Edge*, the environment features minimalist white/grey architec
 4. **Wallrun Billboards (`scenes/wallrun_panel.tscn`)**:
    - Red hoarding panels mounted along skyscraper alleyway gaps for horizontal wall running.
 5. **Tic-Tac Parapet Walls**:
-   - 3.2m tall red-topped walls that require a vertical kick climb to grab and mantle.
+   - 3.2m tall red-topped walls that require a jump and a wall jump to reach the top.
 6. **Runner Messenger Bags (`scenes/collectible.tscn`)**:
    - 6 hidden yellow courier satchels scattered across the rooftops for thorough exploration.
 7. **Extraction Door (`scenes/finish_goal.tscn`)**:
@@ -73,7 +71,7 @@ Zero external audio files required! Synthesizes 12 custom grounded audio effects
 ## 🏙️ Rooftop Course Progression (`scenes/main.tscn`)
 
 - **Rooftop 1**: Warmup roof with an AC speed vault, low slide duct, Runner Bag #1, and an edge springboard.
-- **Rooftop 2**: Rooftop gap leap + ledge mantle onto **Checkpoint 1**, followed by a tall 3.2m Tic-Tac wall climb up to the upper deck.
+- **Rooftop 2**: Rooftop gap leap and auto-vault onto **Checkpoint 1**, followed by a 3.2m wall jump and vault to the upper deck.
 - **Rooftop 3**: Alleyway chasm with a Red Wallrun Billboard and floating Runner Bag #3, landing on the **Checkpoint 2** catwalk.
 - **Rooftop 4**: Long Red Balance Pipe crossing, leading to a high 5m vertical drop requiring a **Timed Parkour Roll (<kbd>Ctrl</kbd>)** to reach **Checkpoint 3**.
 - **Rooftop 5**: Second slide duct, hidden Runner Bag, and a high-velocity springboard launch over the final abyss.
