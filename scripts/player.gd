@@ -27,7 +27,7 @@ var current_state: State = State.GROUND
 
 var momentum: float = 0.0 # 0.0 to 1.0 (builds while running forward)
 var current_speed: float = 5.0
-var portal_airborne := false
+var preserve_air_speed := false
 var sprint_enabled := false
 
 # Node References
@@ -51,8 +51,7 @@ var wall_jump_surface := RID()
 var wall_jump_normal := Vector3.ZERO
 var wall_jump_timer := 0.0
 var wall_boost_timer := 0.0
-var wall_boost_base_speed := 0.0
-var wall_boost_extra_speed := 0.0
+var wall_boost_bonus := Vector3.ZERO
 
 const WALL_LOOK_LIMIT := deg_to_rad(110.0)
 const WALL_BOOST_DURATION := 0.2
@@ -140,7 +139,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _look(relative: Vector2) -> void:
 	var look_yaw := -relative.x * mouse_sensitivity
 	if current_state == State.WALLRUN_HORIZONTAL:
-		head.rotation.y = clampf(head.rotation.y + look_yaw, -WALL_LOOK_LIMIT, WALL_LOOK_LIMIT)
+		# A backward entry can start outside the usual arc. Let the player turn
+		# back into it without pulling the camera away from their current view.
+		var minimum_yaw := minf(-WALL_LOOK_LIMIT, head.rotation.y)
+		var maximum_yaw := maxf(WALL_LOOK_LIMIT, head.rotation.y)
+		head.rotation.y = clampf(head.rotation.y + look_yaw, minimum_yaw, maximum_yaw)
 	else:
 		rotate_y(look_yaw)
 	head.rotation.x = clampf(head.rotation.x - relative.y * mouse_sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
@@ -168,7 +171,7 @@ func _physics_process(delta: float) -> void:
 		roll_buffer_timer = 0.32
 
 	if current_state != State.AIR:
-		portal_airborne = false
+		preserve_air_speed = false
 
 	match current_state:
 		State.GROUND:
@@ -261,7 +264,7 @@ func _state_air(delta: float) -> void:
 	move_and_slide()
 
 	if is_on_floor():
-		portal_airborne = false
+		preserve_air_speed = false
 		_handle_landing()
 
 
@@ -270,7 +273,7 @@ func _try_air_traversal() -> bool:
 		_execute_jump()
 		return true
 
-	if wall_jump_surface.is_valid() and not _has_wall_contact(wall_jump_surface, wall_jump_normal, 1.2):
+	if wall_jump_surface.is_valid() and not _has_wall_contact(wall_jump_surface, wall_jump_normal):
 		wall_jump_surface = RID()
 
 	var side_wall := _find_side_wall()
@@ -278,7 +281,7 @@ func _try_air_traversal() -> bool:
 		if wall_jump_surface.is_valid():
 			_wall_turn_kick()
 			return true
-		if side_wall:
+		if side_wall and velocity.dot(side_wall.get_collision_normal()) < -0.1:
 			_start_wall_boost(side_wall.get_collision_normal(), side_wall.get_collider_rid())
 			return true
 		if _try_wall_jump():
@@ -288,10 +291,15 @@ func _try_air_traversal() -> bool:
 		or Input.get_axis("move_back", "move_forward") > 0.3
 	if approaching_ledge and _try_auto_vault(1.75):
 		return true
-	if momentum >= 0.3 and side_wall:
-		_start_wallrun(side_wall)
-		return true
-	return false
+	if momentum < 0.3 or not side_wall:
+		return false
+
+	var tangent := side_wall.get_collision_normal().cross(Vector3.UP).normalized()
+	var along_wall := velocity.dot(tangent)
+	if absf(along_wall) < 1.0:
+		return false
+	_start_wallrun(side_wall, tangent if along_wall > 0.0 else -tangent)
+	return true
 
 
 func _steer_in_air(delta: float) -> void:
@@ -300,7 +308,7 @@ func _steer_in_air(delta: float) -> void:
 		return
 	var air_dir := (transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
 	var horizontal_speed := velocity.slide(Vector3.UP).length()
-	var steer_speed := maxf(current_speed, horizontal_speed) if portal_airborne else current_speed
+	var steer_speed := maxf(current_speed, horizontal_speed) if preserve_air_speed else current_speed
 	velocity.x = move_toward(velocity.x, air_dir.x * steer_speed, 14.0 * delta)
 	velocity.z = move_toward(velocity.z, air_dir.z * steer_speed, 14.0 * delta)
 
@@ -344,7 +352,7 @@ func _state_wallrun_horizontal(delta: float) -> void:
 	if is_on_floor():
 		_end_wallrun()
 		_handle_landing()
-	elif wallrun_timer <= 0.0 or not _has_wall_contact(wallrun_surface, wallrun_normal, 1.0):
+	elif wallrun_timer <= 0.0 or not _has_wall_contact(wallrun_surface, wallrun_normal):
 		_end_wallrun()
 
 
@@ -356,7 +364,7 @@ func _end_wallrun() -> void:
 
 
 func _state_wall_jump(delta: float) -> void:
-	if jump_buffer_timer > 0.0 and _has_wall_contact(wall_jump_surface, wall_jump_normal, 1.2):
+	if jump_buffer_timer > 0.0 and _has_wall_contact(wall_jump_surface, wall_jump_normal):
 		_wall_turn_kick()
 		return
 
@@ -457,22 +465,17 @@ func _can_wallrun_on(ray: RayCast3D) -> bool:
 	return absf(normal.y) < 0.25 and velocity.dot(normal) <= 0.5
 
 
-func _start_wallrun(ray: RayCast3D) -> void:
+func _start_wallrun(ray: RayCast3D, direction: Vector3) -> void:
 	current_state = State.WALLRUN_HORIZONTAL
 	wallrun_timer = 1.3
 	wallrun_normal = ray.get_collision_normal().slide(Vector3.UP).normalized()
 	wallrun_surface = ray.get_collider_rid()
-	wallrun_direction = wallrun_normal.cross(Vector3.UP)
-	var travel_along_wall := velocity.dot(wallrun_direction)
-	if absf(travel_along_wall) < 0.2:
-		travel_along_wall = (-global_basis.z).dot(wallrun_direction)
-	if travel_along_wall < 0.0:
-		wallrun_direction = -wallrun_direction
+	wallrun_direction = direction
 	wallrun_speed = maxf(velocity.slide(Vector3.UP).length(), max_sprint_speed * 1.05)
 	var look_yaw := global_rotation.y
 	global_rotation.y = _facing_yaw(wallrun_direction)
 	wallrun_side = -1.0 if global_basis.x.dot(wallrun_normal) > 0.0 else 1.0
-	head.rotation.y = clampf(wrapf(look_yaw - global_rotation.y, -PI, PI), -WALL_LOOK_LIMIT, WALL_LOOK_LIMIT)
+	head.rotation.y = wrapf(look_yaw - global_rotation.y, -PI, PI)
 	step_distance_accum = 0.0
 	velocity.y = maxf(velocity.y, 1.5)
 	var sm := get_node_or_null("/root/SoundManager")
@@ -492,24 +495,30 @@ func _start_wall_boost(normal: Vector3, surface: RID) -> void:
 	if current_state == State.WALLRUN_HORIZONTAL:
 		speed = maxf(speed, wallrun_speed)
 		_end_wallrun()
-	var horizontal_fraction := direction.slide(Vector3.UP).length()
-	wall_boost_base_speed = speed * horizontal_fraction
-	wall_boost_extra_speed = WALL_BOOST_SPEED * horizontal_fraction
+	wall_boost_bonus = direction * WALL_BOOST_SPEED
 	wall_boost_timer = WALL_BOOST_DURATION
+	preserve_air_speed = true
 	wallrun_surface = surface
 	jump_buffer_timer = 0.0
 	var lift := 2.0 * (1.0 - absf(direction.y))
-	velocity = direction * (speed + WALL_BOOST_SPEED) + Vector3.UP * lift
+	velocity = direction * speed + wall_boost_bonus + Vector3.UP * lift
 	var sm := get_node_or_null("/root/SoundManager")
 	if sm:
 		sm.play("wall_hit", 1.1)
 
 
 func _update_wall_boost(delta: float) -> void:
+	# A collision already removes the portion of the bonus aimed into it.
+	for index in get_slide_collision_count():
+		var normal := get_slide_collision(index).get_normal()
+		if wall_boost_bonus.dot(normal) < 0.0:
+			wall_boost_bonus = wall_boost_bonus.slide(normal)
+
+	var fade_rate := 2.0 / WALL_BOOST_DURATION
+	var previous_fraction := minf(1.0, wall_boost_timer * fade_rate)
 	wall_boost_timer = maxf(0.0, wall_boost_timer - delta)
-	var fade := minf(1.0, wall_boost_timer * 2.0 / WALL_BOOST_DURATION)
-	var speed_limit := wall_boost_base_speed + wall_boost_extra_speed * fade
-	velocity = velocity.slide(Vector3.UP).limit_length(speed_limit) + Vector3.UP * velocity.y
+	var current_fraction := minf(1.0, wall_boost_timer * fade_rate)
+	velocity -= wall_boost_bonus * (previous_fraction - current_fraction)
 
 
 func _try_wall_jump() -> bool:
@@ -544,10 +553,9 @@ func _wall_turn_kick() -> void:
 		sm.play("wall_hit")
 
 
-func _has_wall_contact(surface: RID, normal: Vector3, height: float) -> bool:
-	var start := global_position + Vector3.UP * height
-	var hit := _world_ray(start, start - normal * 0.9)
-	return not hit.is_empty() and hit.rid == surface
+func _has_wall_contact(surface: RID, normal: Vector3) -> bool:
+	var collision := KinematicCollision3D.new()
+	return test_move(global_transform, -normal * 0.5, collision) and collision.get_collider_rid() == surface
 
 
 func _world_ray(start: Vector3, end: Vector3) -> Dictionary:
@@ -702,6 +710,9 @@ func springboard_launch(horizontal_boost: float, vertical_lift: float) -> void:
 	velocity.z = forward.z * horizontal_boost
 	velocity.y = vertical_lift
 	current_state = State.AIR
+	preserve_air_speed = true
+	wall_boost_timer = 0.0
+	coyote_timer = 0.0
 	momentum = 1.0
 	var sm = get_node_or_null("/root/SoundManager")
 	if sm:
@@ -713,7 +724,7 @@ func teleport_to(pos: Vector3, rot_y: float) -> void:
 	current_state = State.GROUND
 	velocity = Vector3.ZERO
 	momentum = 0.0
-	portal_airborne = false
+	preserve_air_speed = false
 	head.rotation = Vector3.ZERO
 	_reset_after_teleport()
 	var gun := get_node_or_null("PortalGun") as PortalGun
@@ -730,7 +741,7 @@ func portal_exit(at_position: Vector3, yaw: float, out_velocity: Vector3) -> voi
 	head.rotation.y = 0.0
 	current_state = State.AIR
 	velocity = out_velocity
-	portal_airborne = true
+	preserve_air_speed = true
 	_reset_after_teleport()
 
 

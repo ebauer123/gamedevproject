@@ -18,6 +18,7 @@ func _run() -> void:
 	var player := level.get_node("Player") as Player
 	await _frames(35)
 	await _verify_wallrun(player)
+	await _verify_launch_momentum(player)
 	await _verify_buffered_wall_boost(player)
 	await _verify_wall_jump(player)
 	await _verify_auto_vault(player)
@@ -83,6 +84,44 @@ func _verify_wallrun(player: Player) -> void:
 	_expect(player.wall_boost_timer > 0.0 and player.velocity.y < -2.0,
 		"Wall-boost follows a downward aim")
 
+	player.teleport_to(Vector3(2.1, 4.65, -45.0), 0.0)
+	player.current_state = Player.State.AIR
+	player.momentum = 1.0
+	player.velocity = Vector3(0, 0, 8.0)
+	var view_before := player.camera.global_basis.z.normalized()
+	await _frames(2)
+	var view_after := player.camera.global_basis.z.normalized()
+	_expect(player.current_state == Player.State.WALLRUN_HORIZONTAL and view_before.dot(view_after) > 0.999,
+		"Entering a wallrun while moving backward preserves the camera view")
+
+
+func _verify_launch_momentum(player: Player) -> void:
+	await _start_wallrun(player)
+	player._look(Vector2(-45.0, -55.0) * deg_to_rad(1.0) / player.mouse_sensitivity)
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	var initial_lift := player.velocity.y
+	var elapsed_frames := 15
+	await _frames(elapsed_frames)
+	var lift_without_gravity := player.velocity.y + player.gravity * elapsed_frames / Engine.physics_ticks_per_second
+	_expect(initial_lift - lift_without_gravity > 1.5 and player.wall_boost_timer <= 0.0,
+		"An upward wall-boost sheds its vertical bonus when the timer expires")
+
+	await _start_wallrun(player)
+	player.current_speed = 6.2
+	var wall_speed := player.velocity.slide(Vector3.UP).length()
+	player._look(Vector2(-35.0, -15.0) * deg_to_rad(1.0) / player.mouse_sensitivity)
+	Input.action_press("move_forward")
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	await _frames(25)
+	Input.action_release("move_forward")
+	_expect(player.current_state == Player.State.AIR
+		and player.velocity.slide(Vector3.UP).length() > wall_speed * 0.93,
+		"Holding forward in the launch direction keeps wallrun momentum after the burst")
+
 
 func _start_wallrun(player: Player, start_x: float = 2.1) -> void:
 	player.teleport_to(Vector3(start_x, 4.65, -41.0), 0.0)
@@ -109,6 +148,17 @@ func _verify_buffered_wall_boost(player: Player) -> void:
 	_expect(not entered_wallrun and player.wall_boost_timer > 0.0 and player.velocity.x < 0.0,
 		"A Space press before side contact triggers wall-boost directly")
 
+	player.teleport_to(Vector3(2.1, 6.5, -45.0), 0.0)
+	player.current_state = Player.State.AIR
+	player.momentum = 0.8
+	player.velocity = Vector3.DOWN * 4.0
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	_expect(player.current_state == Player.State.AIR and player.wall_boost_timer == 0.0
+		and player.velocity.y < -4.0,
+		"Falling straight down beside a wall cannot boost even with flow remaining")
+
 
 func _verify_wall_jump(player: Player) -> void:
 	player.teleport_to(Vector3(0, 1.8, -28.49), 0.0)
@@ -126,6 +176,21 @@ func _verify_wall_jump(player: Player) -> void:
 	_expect(player.current_state == Player.State.AIR and player.velocity.z > 5.0
 		and player.global_basis.z.z < -0.95,
 		"The next Space on the same contact turns and kicks away immediately")
+
+	player.teleport_to(Vector3(0, 2.10, -28.793), 0.0)
+	player.current_state = Player.State.AIR
+	player.velocity = Vector3(0, 0, -0.5)
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	player._look(Vector2(-90.0, 0.0) * deg_to_rad(1.0) / player.mouse_sensitivity)
+	await _frames(14)
+	var near_top := player.current_state == Player.State.WALL_JUMP and player.global_position.y > 3.0
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	_expect(near_top and player.current_state == Player.State.AIR and player.velocity.z > 5.0,
+		"Space still kicks off near the top while the lower capsule touches the wall")
 
 
 func _verify_auto_vault(player: Player) -> void:
@@ -153,6 +218,19 @@ func _verify_auto_vault(player: Player) -> void:
 			break
 	Input.action_release("move_forward")
 	_expect(launched, "The separate springboard still launches the runner")
+
+	player.teleport_to(Vector3(0, 4.02, -96.55), 0.0)
+	await _frames(12)
+	Input.action_press("move_forward")
+	var reached_summit := false
+	for tick in 78:
+		await physics_frame
+		if player.is_on_floor() and player.global_position.y > 5.9 and player.global_position.z < -104.55:
+			reached_summit = true
+			break
+	Input.action_release("move_forward")
+	_expect(reached_summit, "The final springboard reaches the summit while holding forward")
+
 
 	player.teleport_to(Vector3(0, 2.88, -28.72), 0.0)
 	player.current_state = Player.State.AIR
@@ -210,11 +288,22 @@ func _verify_controls(player: Player) -> void:
 	var panel := hud.get_node("PausePanel") as Control
 	_send_key(KEY_ESCAPE, true)
 	await process_frame
-	_send_key(KEY_ESCAPE, false)
 	var offset := panel.get_global_rect().get_center() - root.get_visible_rect().get_center()
 	_expect(paused and panel.visible and offset.length() <= 2.0,
 		"Pressing Escape opens a centered pause menu (offset %s)" % offset)
-	hud._on_resume_pressed()
+	_send_key(KEY_ESCAPE, true, true)
+	_send_key(KEY_SHIFT, true)
+	await process_frame
+	_expect(paused and panel.visible and not player.sprint_enabled,
+		"Holding Escape keeps the pause menu open and blocks sprint input")
+	_send_key(KEY_SHIFT, false)
+	_send_key(KEY_ESCAPE, false)
+	_send_key(KEY_ESCAPE, true)
+	await process_frame
+	_send_key(KEY_ESCAPE, false)
+	_expect(not paused and not panel.visible, "A fresh Escape press resumes play")
+	if paused:
+		hud._on_resume_pressed()
 
 
 func _send_key(key: Key, pressed: bool, echo: bool = false) -> void:

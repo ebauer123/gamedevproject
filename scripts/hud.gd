@@ -80,11 +80,13 @@ func _update_action_prompt() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE):
+	var key := event as InputEventKey
+	var escape_pressed := key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE
+	if event.is_action_pressed("ui_cancel") or escape_pressed:
 		if not victory_panel or not victory_panel.visible:
 			_toggle_pause()
 
-	if event is InputEventKey and event.pressed and event.keycode == KEY_R:
+	if key and key.pressed and key.keycode == KEY_R:
 		if (not victory_panel or not victory_panel.visible) and (not pause_panel or not pause_panel.visible):
 			var gm = get_node_or_null("/root/GameManager")
 			if gm:
