@@ -44,7 +44,7 @@ func _ready() -> void:
 		gm.checkpoint_reached.connect(_on_checkpoint_reached)
 		gm.coin_collected.connect(_on_coin_collected)
 		gm.game_completed.connect(_on_game_completed)
-		_update_labels(gm)
+		_update_labels.call_deferred(gm)
 
 func _process(_delta: float) -> void:
 	if not player_ref:

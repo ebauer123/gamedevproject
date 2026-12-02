@@ -17,14 +17,23 @@ A grounded, physics-based first-person parkour game inspired by *Mirror's Edge*.
 | **Mantle Up** | <kbd>W</kbd> or <kbd>Space</kbd> (while hanging) | Pulls up onto the roof ledge smoothly and continues running. |
 | **Drop from Ledge** | <kbd>S</kbd> or <kbd>Ctrl</kbd> (while hanging) | Lets go of the ledge and drops down. |
 | **Speed Vault** | <kbd>Space</kbd> near low obstacle | Clean one-handed speed vault over AC units without breaking stride. |
-| **Skill Roll** | Press <kbd>Ctrl</kbd> before high drop impact | Performs a 360° forward roll, absorbing impact and preserving sprint momentum! |
+| **Skill Roll** | Press <kbd>Ctrl</kbd> before high drop impact | Braces through a forward roll, absorbing impact and preserving sprint momentum. |
 | **Hard Landing** | Fail to roll from high drop | Impact slam and stumble: immobilizes player for 0.65s and resets momentum. |
 | **Vertical Wall Climb (Tic-Tac)** | Run at a high wall + <kbd>Space</kbd> | Kicks off the wall upward to reach high ledges or grab parapets. |
 | **Wallrun (Horizontal)** | Run along a vertical wall + jump | Wallruns along red panels with 14° camera tilt. Press <kbd>Space</kbd> to kick off! |
+| **Place portals** | Left click or <kbd>Q</kbd> for cyan, right click for purple | Place both on marked walls, then enter either opening to cross. |
 | **Restart Checkpoint** | <kbd>R</kbd> | Respawns instantly at the current rooftop checkpoint. |
 | **Pause Menu** | <kbd>Esc</kbd> | Releases mouse and opens the pause menu. |
 
 ---
+
+### Portal walls in custom levels
+
+Add the `portal_surface` group to a solid wall on the world collision layer.
+The `scenes/rooftop_bulkhead.tscn` prefab already has it. Leave room for the
+entire frame (1.8 m wide by 2.73 m high) and keep the space in front of each
+opening clear for the player. Portals carry the runner's exit speed into the air,
+so place the destination wall facing the intended landing.
 
 ## 🔴 Runner Vision & Environmental Obstacles
 

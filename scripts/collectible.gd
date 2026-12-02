@@ -9,9 +9,7 @@ var initial_y: float = 0.0
 func _ready() -> void:
 	initial_y = position.y
 	body_entered.connect(_on_body_entered)
-	var gm = get_node_or_null("/root/GameManager")
-	if gm:
-		gm.total_coins += 1
+	add_to_group("collectibles")
 
 func _process(delta: float) -> void:
 	rotate_y(delta * 2.5)

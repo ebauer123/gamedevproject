@@ -7,5 +7,5 @@ func _ready() -> void:
 	var gm = get_node_or_null("/root/GameManager")
 	if gm:
 		gm.reset_state()
-		var ckpts = get_tree().get_nodes_in_group("checkpoints")
-		gm.total_checkpoints = ckpts.size()
+		gm.total_checkpoints = get_tree().get_node_count_in_group("checkpoints")
+		gm.total_coins = get_tree().get_node_count_in_group("collectibles")

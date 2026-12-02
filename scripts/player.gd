@@ -31,6 +31,7 @@ var current_state: State = State.GROUND
 
 var momentum: float = 0.0 # 0.0 to 1.0 (builds while running forward)
 var current_speed: float = 5.0
+var portal_airborne := false
 
 # Node References
 @onready var head: Node3D = $Head
@@ -48,11 +49,14 @@ var slide_timer: float = 0.0
 var wallrun_timer: float = 0.0
 var wallrun_side: float = 0.0 # -1 left, 1 right
 var wallrun_normal: Vector3 = Vector3.ZERO
+var wallrun_surface := RID()
 
 var mantle_start_pos: Vector3 = Vector3.ZERO
 var mantle_target_pos: Vector3 = Vector3.ZERO
 var mantle_progress: float = 0.0
 var mantle_duration: float = 0.35
+var ledge_regrab_timer := 0.0
+var mantle_forward_armed := true
 
 var roll_timer: float = 0.0
 var roll_duration: float = 0.55
@@ -68,10 +72,13 @@ var previous_y_velocity: float = 0.0
 # Footsteps & Head Bob
 var step_distance_accum: float = 0.0
 var bob_cycle: float = 0.0
-var camera_roll: float = 0.0
 var base_head_y: float = 1.55
+const STANDING_HEIGHT := 1.8
+const CROUCH_HEIGHT := 0.8
+const LOW_MOVE_SPEED := 2.5
 
-# Dynamic FOV
+# View limits and dynamic FOV
+const MAX_LOOK_PITCH := deg_to_rad(85.0)
 const BASE_FOV: float = 75.0
 const SPRINT_FOV: float = 88.0
 const SLIDE_FOV: float = 93.0
@@ -113,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if current_state != State.ROLLING:
 			rotate_y(-event.relative.x * mouse_sensitivity)
 			head.rotate_x(-event.relative.y * mouse_sensitivity)
-			head.rotation.x = clampf(head.rotation.x, -deg_to_rad(85.0), deg_to_rad(85.0))
+			head.rotation.x = clampf(head.rotation.x, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
 	
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -129,19 +136,21 @@ func _physics_process(delta: float) -> void:
 		if gm:
 			gm.respawn_player()
 		else:
-			global_position = Vector3(0.0, 2.0, 0.0)
-			velocity = Vector3.ZERO
+			teleport_to(Vector3(0.0, 2.0, 0.0), 0.0)
 		return
 
 	# Decrement buffers
 	jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
 	roll_buffer_timer = maxf(0.0, roll_buffer_timer - delta)
+	ledge_regrab_timer = maxf(0.0, ledge_regrab_timer - delta)
 	if Input.is_action_just_pressed("jump"):
 		jump_buffer_timer = 0.16
 	if Input.is_action_just_pressed("crouch"):
 		roll_buffer_timer = 0.32
 
-	# State Machine execution
+	if current_state != State.AIR:
+		portal_airborne = false
+
 	match current_state:
 		State.GROUND:
 			_state_ground(delta)
@@ -165,7 +174,9 @@ func _physics_process(delta: float) -> void:
 			_state_hard_landing(delta)
 
 	previous_y_velocity = velocity.y
-	_update_camera_and_hud(delta)
+
+func _process(delta: float) -> void:
+	_update_camera(delta)
 
 # --- STATE: GROUND ---
 func _state_ground(delta: float) -> void:
@@ -256,14 +267,17 @@ func _state_air(delta: float) -> void:
 	# Controlled air-strafe preserving forward momentum
 	var input_vec = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if input_vec.length() > 0.1:
-		var air_dir = (transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
-		velocity.x = move_toward(velocity.x, air_dir.x * current_speed, 14.0 * delta)
-		velocity.z = move_toward(velocity.z, air_dir.z * current_speed, 14.0 * delta)
+		var air_dir := (transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
+		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+		var steer_speed := maxf(current_speed, horizontal_speed) if portal_airborne else current_speed
+		velocity.x = move_toward(velocity.x, air_dir.x * steer_speed, 14.0 * delta)
+		velocity.z = move_toward(velocity.z, air_dir.z * steer_speed, 14.0 * delta)
 
 	move_and_slide()
 
 	# Landing detection
 	if is_on_floor():
+		portal_airborne = false
 		_handle_landing()
 
 # --- STATE: SLIDING ---
@@ -271,27 +285,23 @@ func _state_sliding(delta: float) -> void:
 	slide_timer -= delta
 	_set_crouch_height(true)
 
-	var h_vel = Vector2(velocity.x, velocity.z)
-	h_vel = h_vel.move_toward(Vector2.ZERO, 15.0 * delta)
-	velocity.x = h_vel.x
-	velocity.z = h_vel.y
-
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	else:
-		velocity.y = -0.5
-
+	var horizontal := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, 15.0 * delta)
+	if slide_timer <= 0.0 and horizontal.length() < LOW_MOVE_SPEED and not _can_stand():
+		# Let the player crawl out if the slide ran out of speed under a duct.
+		var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		var direction := transform.basis * Vector3(input_vec.x, 0.0, input_vec.y)
+		horizontal = Vector2(direction.x, direction.z) * LOW_MOVE_SPEED
+	velocity.x = horizontal.x
+	velocity.z = horizontal.y
+	velocity.y = -0.5 if is_on_floor() else velocity.y - gravity * delta
 	move_and_slide()
 
-	# Jump out of slide
+	if not _can_stand():
+		return
 	if jump_buffer_timer > 0.0 and is_on_floor():
 		jump_buffer_timer = 0.0
-		_set_crouch_height(false)
 		_execute_jump()
-		return
-
-	if slide_timer <= 0.0 or h_vel.length() < 3.0:
-		_set_crouch_height(false)
+	elif slide_timer <= 0.0 or horizontal.length() < 3.0:
 		current_state = State.GROUND if is_on_floor() else State.AIR
 
 # --- STATE: WALLRUN HORIZONTAL ---
@@ -326,8 +336,9 @@ func _state_wallrun_horizontal(delta: float) -> void:
 		return
 
 	# End of wall or timer expired
-	var still_on_wall = (ray_wall_left and ray_wall_left.is_colliding()) or (ray_wall_right and ray_wall_right.is_colliding())
-	if wallrun_timer <= 0.0 or not still_on_wall or is_on_floor():
+	var active_wall := ray_wall_left if wallrun_side < 0.0 else ray_wall_right
+	active_wall.force_raycast_update()
+	if wallrun_timer <= 0.0 or active_wall.get_collider_rid() != wallrun_surface or is_on_floor():
 		current_state = State.AIR
 
 # --- STATE: WALLRUN VERTICAL (TIC-TAC) ---
@@ -347,7 +358,7 @@ func _state_wallrun_vertical(delta: float) -> void:
 	if _check_ledge_grab():
 		return
 
-	# Wall kick-off turn
+	# Wall kick-off
 	if jump_buffer_timer > 0.0 and wallrun_timer < 0.3:
 		jump_buffer_timer = 0.0
 		var kick = transform.basis.z * 6.0 + Vector3.UP * 5.5
@@ -364,25 +375,33 @@ func _state_wallrun_vertical(delta: float) -> void:
 # --- STATE: HANGING ---
 func _state_hanging(_delta: float) -> void:
 	velocity = Vector3.ZERO
-	# Pull up onto ledge
-	if Input.is_action_just_pressed("jump") or Input.is_action_pressed("move_forward"):
+	if not Input.is_action_pressed("move_forward"):
+		mantle_forward_armed = true
+	if Input.is_action_just_pressed("jump") or (mantle_forward_armed and Input.is_action_just_pressed("move_forward")):
+		jump_buffer_timer = 0.0
 		_start_mantle()
 		return
 	# Drop down
 	if Input.is_action_just_pressed("crouch") or Input.is_action_pressed("move_back"):
 		current_state = State.AIR
-		velocity = transform.basis.z * 1.5 + Vector3.DOWN * 1.0
+		ledge_regrab_timer = 0.25
+		velocity = (global_position - mantle_target_pos).slide(Vector3.UP).normalized() * 1.5 + Vector3.DOWN
 
 # --- STATE: MANTLING ---
 func _state_mantling(delta: float) -> void:
-	mantle_progress += delta / mantle_duration
-	global_position = mantle_start_pos.lerp(mantle_target_pos, minf(mantle_progress, 1.0))
-	velocity = Vector3.ZERO
+	mantle_progress = minf(mantle_progress + delta / mantle_duration, 1.0)
+	var above_start := Vector3(mantle_start_pos.x, mantle_target_pos.y, mantle_start_pos.z)
+	var next_pos := mantle_start_pos.lerp(above_start, smoothstep(0.0, 0.65, mantle_progress))
+	next_pos = next_pos.lerp(mantle_target_pos, smoothstep(0.65, 1.0, mantle_progress))
+	if test_move(global_transform, next_pos - global_position):
+		current_state = State.AIR
+		return
+	global_position = next_pos
 
 	if mantle_progress >= 1.0:
-		current_state = State.GROUND
+		current_state = State.AIR
 		momentum = 0.6
-		velocity = -transform.basis.z * jog_speed
+		velocity = (mantle_target_pos - above_start).normalized() * jog_speed
 
 # --- STATE: SPEED VAULT ---
 func _state_speed_vault(delta: float) -> void:
@@ -396,11 +415,6 @@ func _state_speed_vault(delta: float) -> void:
 # --- STATE: ROLLING ---
 func _state_rolling(delta: float) -> void:
 	roll_timer += delta
-	var progress = roll_timer / roll_duration
-	# 360 degree forward pitch roll
-	head.rotation.x = -sin(progress * PI) * deg_to_rad(45.0)
-	camera.rotation.z = sin(progress * TAU) * deg_to_rad(15.0)
-
 	_set_crouch_height(true)
 
 	# Forward roll momentum
@@ -410,21 +424,19 @@ func _state_rolling(delta: float) -> void:
 	velocity.y = -0.5
 	move_and_slide()
 
-	if roll_timer >= roll_duration:
-		_set_crouch_height(false)
-		head.rotation.x = 0.0
-		camera.rotation.z = 0.0
-		current_state = State.GROUND
+	if not is_on_floor():
+		current_state = State.AIR
+	elif roll_timer >= roll_duration:
+		current_state = State.GROUND if _can_stand() else State.SLIDING
+		slide_timer = 0.0
 		momentum = 0.85 # Reward successful roll with high momentum!
 
 # --- STATE: HARD LANDING ---
 func _state_hard_landing(delta: float) -> void:
 	hard_landing_timer -= delta
 	velocity = Vector3.ZERO
-	head.rotation.x = deg_to_rad(-18.0) * (hard_landing_timer / 0.6)
 
 	if hard_landing_timer <= 0.0:
-		head.rotation.x = 0.0
 		current_state = State.GROUND
 		momentum = 0.0
 
@@ -451,25 +463,30 @@ func _start_slide() -> void:
 func _check_horizontal_wallrun() -> bool:
 	if momentum < 0.3:
 		return false
-	var left = ray_wall_left and ray_wall_left.is_colliding()
-	var right = ray_wall_right and ray_wall_right.is_colliding()
-	if not left and not right:
+	ray_wall_left.force_raycast_update()
+	ray_wall_right.force_raycast_update()
+	var ray := ray_wall_left if _can_wallrun_on(ray_wall_left) else ray_wall_right
+	if not _can_wallrun_on(ray):
 		return false
 
-	var ray = ray_wall_left if left else ray_wall_right
-	var normal = ray.get_collision_normal()
-	if absf(normal.y) < 0.25: # vertical wall
-		current_state = State.WALLRUN_HORIZONTAL
-		wallrun_timer = 1.3
-		wallrun_normal = normal
-		wallrun_side = -1.0 if left else 1.0
-		step_distance_accum = 0.0 # Prevents immediate overlap with wall_hit
-		velocity.y = maxf(velocity.y, 1.5)
-		var sm = get_node_or_null("/root/SoundManager")
-		if sm:
-			sm.play("wall_hit", 1.2)
-		return true
-	return false
+	current_state = State.WALLRUN_HORIZONTAL
+	wallrun_timer = 1.3
+	wallrun_normal = ray.get_collision_normal()
+	wallrun_surface = ray.get_collider_rid()
+	wallrun_side = -1.0 if ray == ray_wall_left else 1.0
+	step_distance_accum = 0.0
+	velocity.y = maxf(velocity.y, 1.5)
+	var sm := get_node_or_null("/root/SoundManager")
+	if sm:
+		sm.play("wall_hit", 1.2)
+	return true
+
+
+func _can_wallrun_on(ray: RayCast3D) -> bool:
+	# A kick or an expired timer must move the player away from this wall.
+	return ray.is_colliding() and ray.get_collider_rid() != wallrun_surface \
+		and absf(ray.get_collision_normal().y) < 0.25
+
 
 func _start_vertical_wallrun() -> void:
 	current_state = State.WALLRUN_VERTICAL
@@ -481,22 +498,33 @@ func _start_vertical_wallrun() -> void:
 		sm.play("wall_hit", 0.95)
 
 func _check_ledge_grab() -> bool:
-	if not ray_chest or not ray_head_clear or not ray_vault_down:
+	if ledge_regrab_timer > 0.0:
+		return false
+	ray_chest.force_raycast_update()
+	ray_head_clear.force_raycast_update()
+	if not ray_chest.is_colliding() or ray_head_clear.is_colliding():
+		return false
+	ray_vault_down.force_raycast_update()
+	if not ray_vault_down.is_colliding() or ray_vault_down.get_collision_normal().y < 0.7:
 		return false
 
-	if ray_chest.is_colliding() and not ray_head_clear.is_colliding():
-		ray_vault_down.force_raycast_update()
-		if ray_vault_down.is_colliding():
-			var hit_pt = ray_vault_down.get_collision_point()
-			var height_delta = hit_pt.y - global_position.y
-			if height_delta > 0.8 and height_delta < 2.3:
-				current_state = State.HANGING
-				global_position.y = hit_pt.y - 1.45
-				var sm = get_node_or_null("/root/SoundManager")
-				if sm:
-					sm.play("grab", randf_range(0.95, 1.05))
-				return true
-	return false
+	var ledge_top := ray_vault_down.get_collision_point()
+	var ledge_height := ledge_top.y - global_position.y
+	if ledge_height <= 0.8 or ledge_height >= 2.3:
+		return false
+
+	var target := ledge_top - global_basis.z * 0.45 + Vector3.UP * 0.04
+	if test_move(Transform3D(global_basis, target), Vector3.ZERO, null, safe_margin, true):
+		return false
+	mantle_target_pos = target
+	mantle_forward_armed = not Input.is_action_pressed("move_forward")
+	current_state = State.HANGING
+	velocity = Vector3.ZERO
+	global_position.y = ledge_top.y - 1.45
+	var sm := get_node_or_null("/root/SoundManager")
+	if sm:
+		sm.play("grab", randf_range(0.95, 1.05))
+	return true
 
 func _can_speed_vault() -> bool:
 	if momentum < 0.4:
@@ -522,15 +550,13 @@ func _start_speed_vault() -> void:
 func _start_mantle() -> void:
 	current_state = State.MANTLING
 	mantle_start_pos = global_position
-	ray_vault_down.force_raycast_update()
-	var hit_pt = ray_vault_down.get_collision_point()
-	mantle_target_pos = hit_pt + Vector3(0.0, 1.0, 0.0) + (-transform.basis.z * 0.6)
 	mantle_progress = 0.0
 	var sm = get_node_or_null("/root/SoundManager")
 	if sm:
 		sm.play("mantle", 1.0)
 
 func _handle_landing() -> void:
+	wallrun_surface = RID()
 	var impact = absf(previous_y_velocity)
 	var sm = get_node_or_null("/root/SoundManager")
 
@@ -569,34 +595,48 @@ func _process_footsteps(delta: float, speed: float, sound_override: String = "")
 			var bank := sound_override if not sound_override.is_empty() else ("run_step" if speed > jog_speed else "step")
 			sm.play(bank, randf_range(0.95, 1.05), -4.0)
 
+func _can_stand() -> bool:
+	var capsule := collision_shape.shape as CapsuleShape3D
+	var remaining_height := STANDING_HEIGHT - capsule.height
+	return remaining_height <= 0.0 or not test_move(global_transform, Vector3.UP * remaining_height)
+
+
 func _set_crouch_height(crouching: bool) -> void:
-	var target_h = 0.8 if crouching else 1.8
-	var target_head_y = 0.55 if crouching else base_head_y
+	var stay_low := crouching or not _can_stand()
+	var target_height := CROUCH_HEIGHT if stay_low else STANDING_HEIGHT
+	var target_head_y := 0.55 if stay_low else base_head_y
+	var capsule := collision_shape.shape as CapsuleShape3D
+	capsule.height = move_toward(lerpf(capsule.height, target_height, 0.3), target_height, 0.005)
+	collision_shape.position.y = capsule.height * 0.5
+	head.position.y = move_toward(lerpf(head.position.y, target_head_y, 0.3), target_head_y, 0.005)
 
-	if collision_shape and collision_shape.shape is CapsuleShape3D:
-		var cap = collision_shape.shape as CapsuleShape3D
-		cap.height = lerpf(cap.height, target_h, 0.3)
-		collision_shape.position.y = cap.height * 0.5
-	head.position.y = lerpf(head.position.y, target_head_y, 0.3)
 
-func _update_camera_and_hud(delta: float) -> void:
-	# Head bob
-	var horiz_vel = Vector2(velocity.x, velocity.z).length()
+func _update_camera(delta: float) -> void:
+	var camera_blend := 1.0 - exp(-delta * 12.0)
+	var bob := Vector3.ZERO
+	var horiz_vel := Vector2(velocity.x, velocity.z).length()
 	if current_state == State.GROUND and horiz_vel > 1.0:
-		bob_cycle += delta * (current_speed * 1.5)
-		camera.position.x = sin(bob_cycle * 0.5) * 0.04
-		camera.position.y = absf(sin(bob_cycle)) * 0.04
-	elif current_state != State.ROLLING:
-		camera.position.x = lerpf(camera.position.x, 0.0, delta * 10.0)
-		camera.position.y = lerpf(camera.position.y, 0.0, delta * 10.0)
+		bob_cycle += delta * horiz_vel * 1.5
+		bob.x = sin(bob_cycle * 0.5) * 0.04
+		bob.y = absf(sin(bob_cycle)) * 0.04
+	camera.position = camera.position.lerp(bob, camera_blend)
 
-	# Camera Roll Tilt
+	var target_pitch := 0.0
 	var target_roll := 0.0
-	if current_state == State.WALLRUN_HORIZONTAL:
-		target_roll = wallrun_side * deg_to_rad(14.0)
-	camera_roll = lerpf(camera_roll, target_roll, delta * 8.0)
-	if current_state != State.ROLLING:
-		camera.rotation.z = camera_roll
+	match current_state:
+		State.WALLRUN_HORIZONTAL:
+			target_roll = wallrun_side * deg_to_rad(14.0)
+		State.ROLLING:
+			var progress := clampf(roll_timer / roll_duration, 0.0, 1.0)
+			target_pitch = -sin(progress * PI) * deg_to_rad(45.0)
+			target_roll = sin(progress * TAU) * deg_to_rad(15.0)
+		State.HARD_LANDING:
+			target_pitch = -deg_to_rad(18.0) * (hard_landing_timer / 0.65)
+	var camera_pitch := lerpf(camera.rotation.x, target_pitch, camera_blend)
+	camera.rotation.x = clampf(
+		camera_pitch, -MAX_LOOK_PITCH - head.rotation.x, MAX_LOOK_PITCH - head.rotation.x
+	)
+	camera.rotation.z = lerpf(camera.rotation.z, target_roll, camera_blend)
 
 	# Dynamic FOV
 	if current_state == State.SLIDING or current_state == State.ROLLING:
@@ -606,7 +646,7 @@ func _update_camera_and_hud(delta: float) -> void:
 	else:
 		target_fov = BASE_FOV
 
-	camera.fov = lerpf(camera.fov, target_fov, delta * 6.0)
+	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-delta * 6.0))
 
 # Springboard integration (e.g. stepping on an AC unit or vault box)
 func springboard_launch(horizontal_boost: float, vertical_lift: float) -> void:
@@ -622,8 +662,39 @@ func springboard_launch(horizontal_boost: float, vertical_lift: float) -> void:
 
 func teleport_to(pos: Vector3, rot_y: float) -> void:
 	global_position = pos
-	rotation.y = rot_y
-	velocity = Vector3.ZERO
+	global_rotation.y = rot_y
 	current_state = State.GROUND
+	velocity = Vector3.ZERO
 	momentum = 0.0
-	_set_crouch_height(false)
+	portal_airborne = false
+	head.rotation.x = 0.0
+	_reset_after_teleport()
+	var gun := get_node_or_null("PortalGun") as PortalGun
+	if gun:
+		gun.cancel_queued_cast()
+	var visuals := get_node_or_null("RunnerVisuals")
+	if visuals:
+		visuals.reset_after_respawn()
+
+
+func portal_exit(at_position: Vector3, yaw: float, out_velocity: Vector3) -> void:
+	global_position = at_position
+	global_rotation.y = yaw
+	current_state = State.AIR
+	velocity = out_velocity
+	portal_airborne = true
+	_reset_after_teleport()
+
+
+func _reset_after_teleport() -> void:
+	jump_buffer_timer = 0.0
+	roll_buffer_timer = 0.0
+	coyote_timer = 0.0
+	previous_y_velocity = velocity.y
+	apex_y = global_position.y
+	step_distance_accum = 0.0
+	wallrun_surface = RID()
+	ledge_regrab_timer = 0.0
+	camera.position = Vector3.ZERO
+	camera.rotation = Vector3.ZERO
+	reset_physics_interpolation()

@@ -35,6 +35,7 @@ var full_body_view := false
 var inspect_from_front := false
 var preview_cast_remaining := 0.0
 var cast_flash_pending := false
+var cast_color := Color("#34dbff")
 var step_phase := 0.0
 var prior_state := Movement.GROUND
 var prior_fall_speed := 0.0
@@ -151,17 +152,25 @@ func _camera_hit(origin: Vector3, target: Vector3) -> Dictionary:
     var ray := PhysicsRayQueryParameters3D.create(origin, target, 1, [player.get_rid()])
     return get_world_3d().direct_space_state.intersect_ray(ray)
 
-func play_cast_preview() -> void:
-    if preview_cast_remaining > 0.0:
-        return
+func play_cast_preview(color: Color = Color("#34dbff")) -> void:
+    cast_color = color
     preview_cast_remaining = projector_pose.get_animation(&"portal_cast").length
     projector_pose.play(&"portal_cast")
+    projector_pose.seek(0.0, true)
     cast_flash_pending = true
+
+func reset_after_respawn() -> void:
+    preview_cast_remaining = 0.0
+    cast_flash_pending = false
+    landing_time = 0.0
+    prior_state = Movement.GROUND
+    prior_fall_speed = 0.0
+    _play_viewmodel_grips(Movement.GROUND)
 
 func _cast_flash() -> void:
     var direction := -right.global_basis.z.normalized()
-    fx.pulse(cast_muzzle.global_position, direction, Color("#32efff"), 0.15)
-    fx.burst(cast_muzzle.global_position, direction, Color("#9dfbff"))
+    fx.pulse(cast_muzzle.global_position, direction, cast_color, 0.15)
+    fx.burst(cast_muzzle.global_position, direction, cast_color.lightened(0.5))
 
 func update_art(delta: float) -> void:
     _sync_camera_presentation()
@@ -241,16 +250,26 @@ func _character_clip(state: int, speed: float) -> StringName:
     return &"idle"
 
 func _play_viewmodel_grips(state: int) -> void:
-    var grip: StringName = &"relaxed"
-    if state in [Movement.WALLRUN_HORIZONTAL, Movement.WALLRUN_VERTICAL, Movement.HANGING, Movement.MANTLING, Movement.SPEED_VAULT]:
-        grip = &"reach"
-    elif state in [Movement.SLIDING, Movement.ROLLING, Movement.HARD_LANDING]:
-        grip = &"brace"
-    var left_grip := StringName("left_" + String(grip))
+    var left_grip: StringName = &"left_relaxed"
+    var right_grip: StringName = &"relaxed"
+    match state:
+        Movement.WALLRUN_HORIZONTAL:
+            if float(player.get("wallrun_side")) < 0.0:
+                left_grip = &"left_reach"
+            else:
+                right_grip = &"reach"
+        Movement.WALLRUN_VERTICAL, Movement.HANGING, Movement.MANTLING:
+            left_grip = &"left_reach"
+            right_grip = &"reach"
+        Movement.SPEED_VAULT:
+            left_grip = &"left_reach"
+        Movement.SLIDING, Movement.ROLLING, Movement.HARD_LANDING:
+            left_grip = &"left_brace"
+            right_grip = &"brace"
     if left_pose.assigned_animation != left_grip:
         left_pose.play(left_grip, 0.11)
-    if preview_cast_remaining <= 0.0 and projector_pose.assigned_animation != grip:
-        projector_pose.play(grip, 0.11)
+    if preview_cast_remaining <= 0.0 and projector_pose.assigned_animation != right_grip:
+        projector_pose.play(right_grip, 0.11)
 
 func _update_first_person(delta: float, state: int, speed: float) -> void:
     step_phase = fmod(step_phase + delta * (4.4 + minf(speed, 16.0) * 0.73), TAU)
@@ -272,12 +291,17 @@ func _update_first_person(delta: float, state: int, speed: float) -> void:
             left_rotation.x = -34.0
         Movement.WALLRUN_HORIZONTAL:
             if float(player.get("wallrun_side")) < 0.0:
-                left_target = Vector3(-0.39, -0.08, -0.54)
+                left_target = Vector3(-0.43, -0.19, -0.54)
                 left_rotation = Vector3(15.0, 24.0, -34.0)
             else:
-                right_target = Vector3(0.38, -0.08, -0.55)
+                right_target = Vector3(0.44, -0.22, -0.52)
                 right_rotation = Vector3(14.0, -28.0, 32.0)
-        Movement.WALLRUN_VERTICAL, Movement.HANGING, Movement.MANTLING, Movement.SPEED_VAULT:
+        Movement.WALLRUN_VERTICAL, Movement.HANGING, Movement.MANTLING:
+            left_target = Vector3(-0.25, -0.23, -0.55)
+            left_rotation = Vector3(22.0, -18.0, 20.0)
+            right_target = Vector3(0.26, -0.24, -0.55)
+            right_rotation = Vector3(18.0, 16.0, -15.0)
+        Movement.SPEED_VAULT:
             left_target = Vector3(-0.17, -0.15, -0.59)
             left_rotation = Vector3(22.0, -18.0, 20.0)
             right_target.y -= 0.04

@@ -35,6 +35,17 @@ project/assembly_name="Mirror-s Edge Rooftop Parkour"
 
 enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/godot_mcp_toolkit/plugin.cfg")
 
+[input]
+
+portal_shoot={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":1), Object(InputEventKey,"physical_keycode":81)]
+}
+portal_shoot_magenta={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":2)]
+}
+
 [mcp_toolkit]
 
 server/version="latest"

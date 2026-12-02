@@ -1,8 +1,10 @@
 [gd_scene format=3 uid="uid://ngeovvyulymo"]
 
 [ext_resource type="Script" uid="uid://cxwu7yefr8vy5" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/portal_gun.gd" id="2_portalgun"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+resource_local_to_scene = true
 radius = 0.4
 height = 1.8
 
@@ -44,3 +46,6 @@ target_position = Vector3(0, 0, -0.85)
 [node name="RayVaultDown" type="RayCast3D" parent="." unique_id=26734153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, -0.7)
 target_position = Vector3(0, -1.4, 0)
+
+[node name="PortalGun" type="Node3D" parent="."]
+script = ExtResource("2_portalgun")
