@@ -74,6 +74,7 @@ var roll_timer: float = 0.0
 var roll_duration: float = 0.55
 var roll_buffer_timer: float = 0.0
 var recovery_eye_height := -1.0
+var roll_view_recovering := false
 
 var hard_landing_timer: float = 0.0
 var coyote_timer: float = 0.0
@@ -88,6 +89,7 @@ var bob_cycle: float = 0.0
 var base_head_y: float = 1.55
 const STANDING_HEIGHT := 1.8
 const CROUCH_HEIGHT := 0.8
+const CROUCH_EYE_HEIGHT := 0.55
 const LOW_MOVE_SPEED := 2.5
 
 # View limits and dynamic FOV
@@ -421,10 +423,15 @@ func _state_rolling(delta: float) -> void:
 
 	if not is_on_floor():
 		current_state = State.AIR
-	elif roll_timer >= roll_duration:
-		current_state = State.GROUND if _can_stand() else State.SLIDING
-		slide_timer = 0.0
-		momentum = 0.85 # Reward successful roll with high momentum!
+	elif roll_timer >= roll_duration * 0.83:
+		var can_stand := _can_stand()
+		# Meet the animated eye at the standing height during the handoff back to normal aim.
+		var rise := smoothstep(0.73, 1.0, roll_timer / roll_duration) if can_stand else 0.0
+		head.position.y = lerpf(CROUCH_EYE_HEIGHT, base_head_y, rise)
+		if roll_timer >= roll_duration:
+			current_state = State.GROUND if can_stand else State.SLIDING
+			slide_timer = 0.0
+			momentum = 0.85 # Reward successful roll with high momentum!
 
 # --- STATE: HARD LANDING ---
 func _state_hard_landing(delta: float) -> void:
@@ -669,7 +676,7 @@ func _can_stand() -> bool:
 func _set_crouch_height(crouching: bool) -> void:
 	var stay_low := crouching or not _can_stand()
 	var target_height := CROUCH_HEIGHT if stay_low else STANDING_HEIGHT
-	var target_head_y := 0.55 if stay_low else base_head_y
+	var target_head_y := CROUCH_EYE_HEIGHT if stay_low else base_head_y
 	var capsule := collision_shape.shape as CapsuleShape3D
 	capsule.height = move_toward(lerpf(capsule.height, target_height, 0.3), target_height, 0.005)
 	collision_shape.position.y = capsule.height * 0.5
@@ -677,6 +684,25 @@ func _set_crouch_height(crouching: bool) -> void:
 
 
 func _update_camera(delta: float) -> void:
+	if current_state == State.ROLLING and has_node("RunnerVisuals"):
+		var phase := clampf(roll_timer / roll_duration, 0.0, 1.0)
+		var visuals := get_node("RunnerVisuals")
+		camera.global_transform = visuals.sample_roll_eye(phase, head.global_transform)
+		recovery_eye_height = to_local(camera.global_position).y
+		roll_view_recovering = true
+	else:
+		_update_camera_sway(delta)
+
+	if current_state == State.SLIDING or current_state == State.ROLLING:
+		target_fov = SLIDE_FOV
+	elif momentum > 0.6:
+		target_fov = lerpf(BASE_FOV, SPRINT_FOV, momentum)
+	else:
+		target_fov = BASE_FOV
+	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-delta * 6.0))
+
+
+func _update_camera_sway(delta: float) -> void:
 	var camera_blend := 1.0 - exp(-delta * 12.0)
 	var bob := Vector3.ZERO
 	var horiz_vel := Vector2(velocity.x, velocity.z).length()
@@ -692,46 +718,33 @@ func _update_camera(delta: float) -> void:
 			target_roll = wallrun_side * deg_to_rad(14.0)
 		State.SLIDING:
 			recovery_eye_height = head.position.y
-		State.ROLLING:
-			var visuals := get_node_or_null("RunnerVisuals")
-			if visuals:
-				var phase := clampf(roll_timer / roll_duration, 0.0, 1.0)
-				var roll_head_height: float = visuals.sample_roll_head_height(phase)
-				var weight := smoothstep(0.0, 0.13, phase) * (1.0 - smoothstep(0.85, 1.0, phase))
-				# The eyes follow the animated tuck while keeping the horizon steady through the somersault.
-				var tuck := smoothstep(0.12, 0.33, phase) * (1.0 - smoothstep(0.38, 0.67, phase))
-				var rise := smoothstep(0.54, 0.72, phase) * (1.0 - smoothstep(0.74, 0.97, phase))
-				target_pitch = weight * deg_to_rad(-26.0 * tuck + 13.0 * rise)
-				var dip := weight * clampf((0.92 - roll_head_height) * 0.22, 0.0, 0.17)
-				recovery_eye_height = head.position.y - dip
-				camera_blend = 1.0
 		State.HARD_LANDING:
 			target_pitch = -deg_to_rad(18.0) * (hard_landing_timer / HARD_LANDING_DURATION)
-	if recovery_eye_height >= 0.0 and current_state not in [State.SLIDING, State.ROLLING]:
+	if recovery_eye_height >= 0.0 and current_state != State.SLIDING:
 		# Ease back up after a low pose while respecting the collision-driven head height.
 		recovery_eye_height = minf(head.position.y, lerpf(recovery_eye_height, head.position.y, camera_blend))
 		if head.position.y >= base_head_y - 0.005 and head.position.y - recovery_eye_height < 0.005:
 			recovery_eye_height = -1.0
 	if recovery_eye_height >= 0.0:
 		var height_offset := recovery_eye_height - head.position.y
+		if roll_view_recovering:
+			var residual := (head.basis * (camera.position - bob)).slide(Vector3.UP)
+			bob += head.basis.inverse() * residual * (1.0 - camera_blend)
 		camera.position = bob + head.basis.inverse() * Vector3.UP * height_offset
 	else:
 		camera.position = camera.position.lerp(bob, camera_blend)
-	var camera_pitch := lerpf(camera.rotation.x, target_pitch, camera_blend)
-	camera.rotation.x = clampf(
-		camera_pitch, -MAX_LOOK_PITCH - head.rotation.x, MAX_LOOK_PITCH - head.rotation.x
-	)
-	camera.rotation.z = lerpf(camera.rotation.z, target_roll, camera_blend)
-
-	# Dynamic FOV
-	if current_state == State.SLIDING or current_state == State.ROLLING:
-		target_fov = SLIDE_FOV
-	elif momentum > 0.6:
-		target_fov = lerpf(BASE_FOV, SPRINT_FOV, momentum)
+	var minimum_pitch := -MAX_LOOK_PITCH - head.rotation.x
+	var maximum_pitch := MAX_LOOK_PITCH - head.rotation.x
+	if roll_view_recovering:
+		var aim := Basis.from_euler(Vector3(clampf(target_pitch, minimum_pitch, maximum_pitch), 0.0, target_roll))
+		camera.basis = camera.basis.slerp(aim, 1.0 - exp(-delta * 22.0))
+		if camera.basis.get_rotation_quaternion().angle_to(aim.get_rotation_quaternion()) < 0.002:
+			camera.basis = aim
+			roll_view_recovering = false
 	else:
-		target_fov = BASE_FOV
-
-	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-delta * 6.0))
+		var camera_pitch := lerpf(camera.rotation.x, target_pitch, camera_blend)
+		camera.rotation.x = clampf(camera_pitch, minimum_pitch, maximum_pitch)
+		camera.rotation.z = lerpf(camera.rotation.z, target_roll, camera_blend)
 
 # Springboard integration (e.g. stepping on an AC unit or vault box)
 func springboard_launch(horizontal_boost: float, vertical_lift: float) -> void:
@@ -781,6 +794,7 @@ func _reset_after_teleport() -> void:
 	jump_buffer_timer = 0.0
 	roll_buffer_timer = 0.0
 	recovery_eye_height = -1.0
+	roll_view_recovering = false
 	coyote_timer = 0.0
 	previous_y_velocity = velocity.y
 	apex_y = global_position.y

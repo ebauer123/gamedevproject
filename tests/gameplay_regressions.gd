@@ -354,8 +354,8 @@ func _send_key(key: Key, pressed: bool, echo: bool = false) -> void:
 	Input.flush_buffered_events()
 
 
-func _start_landing_roll(player: Player, look_pitch: float) -> void:
-	player.teleport_to(Vector3(3.8, 6.0, 6.0), 0.0)
+func _start_landing_roll(player: Player, look_pitch: float, start := Vector3(3.8, 6.0, 6.0)) -> void:
+	player.teleport_to(start, 0.0)
 	player.head.rotation.x = look_pitch
 	Input.action_press("crouch")
 	for tick in 120:
@@ -368,29 +368,40 @@ func _start_landing_roll(player: Player, look_pitch: float) -> void:
 func _verify_rolls(player: Player) -> void:
 	await _start_landing_roll(player, 0.0)
 	_expect(player.current_state == Player.State.ROLLING, "Landing the drop while crouching starts a roll")
-	var saw_tuck := false
-	var saw_recovery := false
-	var lowest_view := 0.0
+	var saw_inversion := false
+	var no_arms := true
+	var samples := 0
+	var rotation_error := 0.0
+	var position_error := 0.0
 	var phase_error := 0.0
 	var last_eye_height := 0.0
 	var rig := player.get_node("RunnerVisuals")
+	var skeleton: Skeleton3D = rig.body_skeleton
 	for tick in 36:
 		await physics_frame
 		await create_timer(0.0).timeout
-		var phase := player.roll_timer / player.roll_duration
-		if phase < 0.55 and player.camera.rotation_degrees.x < -15.0:
-			saw_tuck = true
-		if phase > 0.60 and player.camera.rotation_degrees.x > 8.0:
-			saw_recovery = true
-		lowest_view = minf(lowest_view, player.camera.position.y)
 		if player.current_state != Player.State.ROLLING:
 			break
+		var phase := player.roll_timer / player.roll_duration
 		last_eye_height = player.camera.global_position.y - player.global_position.y
+		no_arms = no_arms and not rig.left.visible and not rig.right.visible
 		if phase > 0.04:
 			phase_error = maxf(phase_error, absf(phase - float(rig._body_phase())))
+		if phase >= 0.15 and phase <= 0.8:
+			var animated_head := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head"))
+			var eye := animated_head * Vector3(0, 0.07, -0.12)
+			var wanted := animated_head.basis.orthonormalized().get_rotation_quaternion()
+			var actual := player.camera.global_basis.orthonormalized().get_rotation_quaternion()
+			rotation_error = maxf(rotation_error, wanted.angle_to(actual))
+			position_error = maxf(position_error, eye.distance_to(player.camera.global_position))
+			saw_inversion = saw_inversion or player.camera.global_basis.y.y < -0.7
+			samples += 1
 	_expect(phase_error < 0.05, "The rendered roll stays on the gameplay clock (phase error %.3f)" % phase_error)
-	_expect(saw_tuck and saw_recovery and lowest_view < -0.07,
-		"The roll camera dips with the animated tuck and lifts as the runner recovers")
+	_expect(samples >= 3 and saw_inversion and rotation_error < 0.02 and position_error < 0.02,
+		"The camera follows the animated eye position and rotation through the somersault (%.3f m, %.2f degrees)"
+		% [position_error, rad_to_deg(rotation_error)])
+	_expect(no_arms and rig.left.visible and rig.right.visible,
+		"Both first-person arms disappear throughout the roll and return on landing")
 	var smooth_standing := player.current_state == Player.State.GROUND
 	var largest_eye_step := 0.0
 	for frame in 10:
@@ -407,19 +418,25 @@ func _verify_rolls(player: Player) -> void:
 		% [player.camera.rotation_degrees.x, player.camera.position.y])
 
 	await _start_landing_roll(player, deg_to_rad(-80.0))
-	var camera_points_back := false
-	var body_clears_view := false
-	var visuals := player.get_node("RunnerVisuals")
-	var runner_legs := visuals.body.find_child("RunnerLegs", true, false) as MeshInstance3D
-	for tick in 34:
+	await _frames(59)
+	_expect(player.camera.global_basis.z.dot(player.head.global_basis.z) > 0.999
+		and is_equal_approx(player.head.rotation.x, deg_to_rad(-80.0)),
+		"Finishing a roll restores steep downward aim")
+
+	await _start_landing_roll(player, 0.0, Vector3(2.0, 6.0, 0.6))
+	var duct := current_scene.get_node("VentDuctSlide1/DuctCollision") as CollisionShape3D
+	var half_size := (duct.shape as BoxShape3D).size * 0.5
+	var saw_duct := false
+	var highest_eye := -INF
+	for tick in 38:
 		await physics_frame
-		camera_points_back = camera_points_back or player.camera.global_basis.z.z < -0.01
-		if player.current_state == Player.State.ROLLING and player.roll_timer > 0.12:
-			body_clears_view = visuals.right.visible and visuals.left.visible \
-				and runner_legs.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	_expect(body_clears_view, "The rolling rig clears the first-person view while hands remain visible")
-	_expect(not camera_points_back and is_equal_approx(player.head.rotation.x, deg_to_rad(-80.0)),
-		"Rolling with the camera pointed down keeps the view facing forward")
+		await create_timer(0.0).timeout
+		var eye := duct.to_local(player.camera.global_position)
+		if absf(eye.x) < half_size.x and absf(eye.z) < half_size.z:
+			saw_duct = true
+			highest_eye = maxf(highest_eye, eye.y)
+	_expect(saw_duct and highest_eye < -half_size.y - 0.08 and player.current_state == Player.State.SLIDING,
+		"Rolling into the duct keeps the eye below its underside and resumes a slide")
 
 	player.teleport_to(Vector3(0, 3.2, 8.4), PI)
 	player.current_state = Player.State.AIR

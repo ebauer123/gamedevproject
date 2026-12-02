@@ -18,6 +18,8 @@ const SOFT_LANDING_TIME := 0.28
 const CAST_DURATION := 0.42
 const CAST_FLASH_PHASE := 0.29
 const HAND_WALL_MARGIN := 0.08
+const ROLL_EYE_OFFSET := Vector3(0.0, 0.07, -0.12)
+const ROLL_CAMERA_RADIUS := 0.13
 const GAIT_SPEEDS := {&"walk": 3.5, &"run": 5.7, &"sprint": 9.5}
 
 var player: Player
@@ -50,11 +52,17 @@ var body_shadow_only := false
 var slide_legs_visible := false
 var gait_reversed := false
 var slide_direction := Vector3.FORWARD
+var roll_camera_query := PhysicsShapeQueryParameters3D.new()
 
 func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     player = character
     first_person_camera = camera
     fx = effects
+    var camera_sphere := SphereShape3D.new()
+    camera_sphere.radius = ROLL_CAMERA_RADIUS
+    roll_camera_query.shape = camera_sphere
+    roll_camera_query.collision_mask = 1
+    roll_camera_query.exclude = [player.get_rid()]
     body = RUNNER.instantiate() as Node3D
     body.name = "VectorRunner"
     add_child(body)
@@ -121,7 +129,10 @@ func _disable_viewmodel_shadows(model: Node3D) -> void:
 func _sync_camera_presentation(force := false) -> void:
     var active_camera := get_viewport().get_camera_3d()
     var in_first_person := active_camera == first_person_camera
+    var rolling := player.current_state == Player.State.ROLLING
     review_fill.visible = active_camera == orbit_camera and inspect_from_front
+    right.visible = in_first_person and not rolling
+    left.visible = right.visible
     # The third-person rig can cross the first-person near plane in low poses.
     var low_posture := player.current_state in [Player.State.SLIDING, Player.State.ROLLING] \
         or active_clip in [&"slide", &"roll"]
@@ -132,7 +143,7 @@ func _sync_camera_presentation(force := false) -> void:
         and show_slide_legs == slide_legs_visible:
         return
     if force or in_first_person != first_person_active:
-        body.position = Vector3.BACK * FIRST_PERSON_BODY_BACK if in_first_person else Vector3.ZERO
+        body.position = Vector3.BACK * FIRST_PERSON_BODY_BACK if in_first_person and not rolling else Vector3.ZERO
     first_person_active = in_first_person
     body_shadow_only = hide_full_body
     slide_legs_visible = show_slide_legs
@@ -146,8 +157,6 @@ func _sync_camera_presentation(force := false) -> void:
             hidden = false
         mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if hidden \
             else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-    right.visible = in_first_person
-    left.visible = in_first_person
 
 
 func toggle_review_camera(front_view: bool = false) -> void:
@@ -236,7 +245,7 @@ func update_art(delta: float) -> void:
     landing_time = maxf(0.0, landing_time - delta) if state == Player.State.GROUND else 0.0
     var clip := _character_clip(state, speed)
     _update_body_facing(delta, state, clip, travel)
-    if first_person_active:
+    if first_person_active and state != Player.State.ROLLING:
         var offset := body.basis.z * FIRST_PERSON_SLIDE_BODY_Z if slide_legs_visible \
             else Vector3.BACK * FIRST_PERSON_BODY_BACK
         body.position = body.position.lerp(offset, 1.0 - exp(-delta * 22.0))
@@ -253,10 +262,25 @@ func update_art(delta: float) -> void:
         _cast_flash()
 
 
-func sample_roll_head_height(phase: float) -> float:
+func sample_roll_eye(phase: float, normal_view: Transform3D) -> Transform3D:
+    # Sample the head on the same frame and from the same rig that draws the roll.
+    body.position = Vector3.ZERO
+    body.rotation.y = 0.0
     _update_body_pose(&"roll", 0.0)
     full_pose.seek(phase * full_pose.current_animation_length, true, true)
-    return body_skeleton.get_bone_global_pose(head_bone).origin.y
+    var eye := body_skeleton.global_transform * body_skeleton.get_bone_global_pose(head_bone)
+    eye.basis = eye.basis.orthonormalized()
+    eye.origin += eye.basis * ROLL_EYE_OFFSET
+    var blend := smoothstep(0.0, 0.13, phase) * (1.0 - smoothstep(0.83, 1.0, phase))
+    var view := normal_view.interpolate_with(eye, blend)
+
+    # The animated head can pass close to the roof or duct while the player capsule stays upright.
+    var anchor := player.global_position + Vector3.UP * 0.43
+    roll_camera_query.transform = Transform3D(Basis.IDENTITY, anchor)
+    roll_camera_query.motion = view.origin - anchor
+    var clearance := get_world_3d().direct_space_state.cast_motion(roll_camera_query)[0]
+    view.origin = anchor + roll_camera_query.motion * clearance
+    return view
 
 
 func _update_body_facing(delta: float, state: Player.State, clip: StringName, travel: Vector3) -> void:
@@ -430,7 +454,7 @@ func _play_viewmodel_grips(state: Player.State, reach: float) -> void:
         Player.State.VAULTING:
             if reach > 0.32 and player.vault_progress < 0.68:
                 left_grip = &"left_reach"
-        Player.State.SLIDING, Player.State.ROLLING, Player.State.HARD_LANDING:
+        Player.State.SLIDING, Player.State.HARD_LANDING:
             left_grip = &"left_brace"
             right_grip = &"brace"
     if left_pose.assigned_animation != left_grip:
@@ -456,8 +480,6 @@ func _update_first_person(delta: float, state: Player.State, speed: float, reach
             right_target += Vector3(0.09, -0.07, -0.04)
             left_target += Vector3(-0.15, -0.065, -0.06)
             left_rotation = Vector3(13.0, -42.0, 18.0)
-        Player.State.ROLLING:
-            brace = _pose_envelope(clampf(player.roll_timer / player.roll_duration, 0.0, 1.0), 0.16, 0.58)
         Player.State.HARD_LANDING:
             brace = smoothstep(0.0, 0.68, player.hard_landing_timer / Player.HARD_LANDING_DURATION)
         Player.State.WALLRUN_HORIZONTAL:
@@ -489,11 +511,8 @@ func _update_first_person(delta: float, state: Player.State, speed: float, reach
             left_rotation.x += 14.0 * rise + 12.0 * fall
             right_rotation.x += 10.0 * fall - 8.0 * rise
 
-    var rolling := state == Player.State.ROLLING
-    var right_brace := Vector3(0.30, -0.09, -0.40) if rolling else Vector3(0.30, -0.40, -0.50)
-    var left_brace := Vector3(-0.30, -0.08, -0.39) if rolling else Vector3(-0.30, -0.38, -0.49)
-    right_target = right_target.lerp(right_brace, brace)
-    left_target = left_target.lerp(left_brace, brace)
+    right_target = right_target.lerp(Vector3(0.30, -0.40, -0.50), brace)
+    left_target = left_target.lerp(Vector3(-0.30, -0.38, -0.49), brace)
     right_rotation.x = lerpf(right_rotation.x, -10.0, brace)
     left_rotation.x = lerpf(left_rotation.x, -8.0, brace)
     var looking_down := smoothstep(0.64, 0.97, first_person_camera.global_basis.z.y)
