@@ -15,6 +15,9 @@ const FRONT_REVIEW := Vector3(-1.17, 1.39, -2.6)
 const SOFT_LANDING_TIME := 0.28
 const CAST_DURATION := 0.42
 const CAST_FLASH_PHASE := 0.29
+const SLIDE_CROUCH_PHASE := 0.55
+const SLIDE_RIG_HEIGHT := 0.83
+const HAND_WALL_MARGIN := 0.08
 const GAIT_SPEEDS := {&"walk": 3.5, &"run": 5.7, &"sprint": 9.5}
 
 var player: Player
@@ -26,6 +29,8 @@ var body_meshes: Array[Node] = []
 var full_pose: AnimationPlayer
 var right: Node3D
 var left: Node3D
+var right_skeleton: Skeleton3D
+var left_skeleton: Skeleton3D
 var projector_pose: AnimationPlayer
 var left_pose: AnimationPlayer
 var cast_muzzle: Node3D
@@ -40,6 +45,8 @@ var landing_strength := 0.0
 var active_clip: StringName = &"idle"
 var first_person_active := false
 var body_shadow_only := false
+var gait_reversed := false
+var slide_pose_held := false
 
 func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     player = character
@@ -60,11 +67,11 @@ func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     right.position = RIGHT_REST
     right.rotation_degrees.y = 12.0
     projector_pose = right.find_child("AnimationPlayer", true, false) as AnimationPlayer
-    var skeleton := right.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+    right_skeleton = right.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
     var muzzle_attachment := BoneAttachment3D.new()
     muzzle_attachment.name = "EmitterMuzzle"
     muzzle_attachment.bone_name = &"Muzzle"
-    skeleton.add_child(muzzle_attachment)
+    right_skeleton.add_child(muzzle_attachment)
     cast_muzzle = muzzle_attachment
     projector_pose.get_animation(&"relaxed").loop_mode = Animation.LOOP_LINEAR
     projector_pose.play(&"relaxed")
@@ -74,6 +81,7 @@ func configure(character: Player, camera: Camera3D, effects: Node3D) -> void:
     _disable_viewmodel_shadows(left)
     left.position = LEFT_REST
     left.rotation_degrees.y = -12.0
+    left_skeleton = left.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
     left_pose = left.find_child("AnimationPlayer", true, false) as AnimationPlayer
     left_pose.get_animation(&"left_relaxed").loop_mode = Animation.LOOP_LINEAR
     left_pose.play(&"left_relaxed")
@@ -159,6 +167,9 @@ func play_cast_preview(color: Color = Color("#34dbff")) -> void:
     var playback_rate := projector_pose.get_animation(&"portal_cast").length / CAST_DURATION
     projector_pose.play(&"portal_cast", 0.035, playback_rate)
     projector_pose.seek(0.0, true)
+    if active_clip == &"portal_cast":
+        full_pose.play(&"portal_cast")
+        full_pose.seek(0.0, true)
     cast_flash_pending = true
 
 
@@ -167,6 +178,9 @@ func reset_after_respawn() -> void:
     cast_flash_pending = false
     landing_time = 0.0
     landing_strength = 0.0
+    gait_reversed = false
+    body.rotation.y = 0.0
+    body.scale.y = 1.0
     right.position = RIGHT_REST
     left.position = LEFT_REST
     right.rotation_degrees = Vector3(1.0, 12.0, -9.0)
@@ -190,20 +204,50 @@ func _cast_flash() -> void:
 func update_art(delta: float) -> void:
     _sync_camera_presentation()
     var state := player.current_state
-    var speed := player.velocity.slide(Vector3.UP).length()
+    var travel := player.velocity.slide(Vector3.UP)
+    var speed := travel.length()
     preview_cast_remaining = maxf(0.0, preview_cast_remaining - delta)
     landing_time = maxf(0.0, landing_time - delta) if state == Player.State.GROUND else 0.0
-    _update_body_pose(_character_clip(state, speed), speed)
+    var clip := _character_clip(state, speed)
+    # Compress the visual tuck around the feet to fit beneath the low ducts.
+    var rig_height := SLIDE_RIG_HEIGHT if state == Player.State.SLIDING else 1.0
+    body.scale.y = lerpf(body.scale.y, rig_height, 1.0 - exp(-delta * 20.0))
+    _update_body_facing(delta, state, clip, travel)
+    _update_body_pose(clip, speed)
 
     if get_viewport().get_camera_3d() == orbit_camera:
         _frame_runner()
     if first_person_active:
-        var wall_reach := _wall_reach_weight() if state == Player.State.WALLRUN_HORIZONTAL else 0.0
-        _play_viewmodel_grips(state, wall_reach)
-        _update_first_person(delta, state, speed, wall_reach)
+        var reach := _reach_weight(state)
+        _play_viewmodel_grips(state, reach)
+        _update_first_person(delta, state, speed, reach)
     if cast_flash_pending and _cast_phase() >= CAST_FLASH_PHASE:
         cast_flash_pending = false
         _cast_flash()
+
+
+func _update_body_facing(delta: float, state: Player.State, clip: StringName, travel: Vector3) -> void:
+    if state == Player.State.VAULTING:
+        # The vault path is committed, even when the player turns their view.
+        gait_reversed = false
+        body.rotation.y = _local_travel_yaw(player.vault_direction)
+        return
+
+    var target_yaw := 0.0
+    if GAIT_SPEEDS.has(clip):
+        target_yaw = _local_travel_yaw(travel)
+        var reverse_angle := deg_to_rad(85.0 if gait_reversed else 100.0)
+        gait_reversed = absf(target_yaw) > reverse_angle
+        if gait_reversed:
+            target_yaw = wrapf(target_yaw + PI, -PI, PI)
+    else:
+        gait_reversed = false
+    body.rotation.y = lerp_angle(body.rotation.y, target_yaw, 1.0 - exp(-delta * 13.0))
+
+
+func _local_travel_yaw(travel: Vector3) -> float:
+    var direction := player.global_basis.inverse() * travel
+    return atan2(-direction.x, -direction.z)
 
 
 func _update_body_pose(clip: StringName, speed: float) -> void:
@@ -212,13 +256,20 @@ func _update_body_pose(clip: StringName, speed: float) -> void:
         if GAIT_SPEEDS.has(clip) and GAIT_SPEEDS.has(active_clip):
             phase = _body_phase()
         active_clip = clip
+        slide_pose_held = false
         var blend := 0.11 if GAIT_SPEEDS.has(clip) else 0.075
         if clip in [&"land", &"hard_land", &"vault", &"roll", &"jump"]:
             blend = 0.055
         full_pose.play(clip, blend)
         if phase > 0.0:
             full_pose.seek(phase * full_pose.get_animation(clip).length)
-    full_pose.speed_scale = _clip_speed(clip, speed)
+    if clip == &"slide" and not slide_pose_held:
+        if not full_pose.is_playing() or _body_phase() >= SLIDE_CROUCH_PHASE:
+            full_pose.play(&"slide")
+            full_pose.seek(SLIDE_CROUCH_PHASE * full_pose.get_animation(&"slide").length, true)
+            # The imported clip stands up at its end. Gameplay owns that transition.
+            slide_pose_held = true
+    full_pose.speed_scale = 0.0 if slide_pose_held else _clip_speed(clip, speed)
 
 
 func _body_phase() -> float:
@@ -247,7 +298,8 @@ func _clip_start_phase(clip: StringName) -> float:
 
 func _clip_speed(clip: StringName, speed: float) -> float:
     if GAIT_SPEEDS.has(clip):
-        return clampf(speed / float(GAIT_SPEEDS[clip]), 0.15, 1.45)
+        var rate := clampf(speed / float(GAIT_SPEEDS[clip]), 0.15, 1.45)
+        return -rate if gait_reversed else rate
     var duration := 0.0
     match clip:
         &"land":
@@ -300,12 +352,27 @@ func _ground_clip(speed: float) -> StringName:
     return &"walk" if speed > (0.25 if active_clip == &"walk" else 0.42) else &"idle"
 
 
-func _wall_reach_weight() -> float:
-    var wall_side_in_view := first_person_camera.global_basis.x.dot(-player.wallrun_normal) * player.wallrun_side
-    return smoothstep(0.08, 0.80, wall_side_in_view)
+func _reach_weight(state: Player.State) -> float:
+    if state == Player.State.WALLRUN_HORIZONTAL:
+        var toward_wall := -player.wallrun_normal
+        var wall_side_in_view := first_person_camera.global_basis.x.dot(toward_wall) * player.wallrun_side
+        var looking_into_wall := (-first_person_camera.global_basis.z).dot(toward_wall)
+        return smoothstep(0.08, 0.80, wall_side_in_view) * (1.0 - smoothstep(0.28, 0.80, looking_into_wall))
+
+    var gaze := -first_person_camera.global_basis.z
+    if state == Player.State.WALL_JUMP:
+        return smoothstep(0.10, 0.80, gaze.dot(-player.wall_jump_normal))
+    if state == Player.State.VAULTING:
+        var toward_lip := first_person_camera.global_position.direction_to(_vault_lip())
+        return smoothstep(0.10, 0.75, gaze.dot(toward_lip))
+    return 0.0
 
 
-func _play_viewmodel_grips(state: Player.State, wall_reach: float) -> void:
+func _vault_lip() -> Vector3:
+    return player.vault_end - Vector3.UP * 0.04 - player.vault_direction * 0.28
+
+
+func _play_viewmodel_grips(state: Player.State, reach: float) -> void:
     var left_grip: StringName = &"left_relaxed"
     var right_grip: StringName = &"relaxed"
     match state:
@@ -315,16 +382,17 @@ func _play_viewmodel_grips(state: Player.State, wall_reach: float) -> void:
                 right_grip = &"brace"
         Player.State.WALLRUN_HORIZONTAL:
             var already_reaching := left_pose.assigned_animation == &"left_reach" or projector_pose.assigned_animation == &"reach"
-            if wall_reach > (0.25 if already_reaching else 0.38):
+            if reach > (0.25 if already_reaching else 0.38):
                 if player.wallrun_side < 0.0:
                     left_grip = &"left_reach"
                 else:
                     right_grip = &"reach"
         Player.State.WALL_JUMP:
-            left_grip = &"left_reach"
-            right_grip = &"reach"
+            if reach > 0.32:
+                left_grip = &"left_reach"
+                right_grip = &"reach"
         Player.State.VAULTING:
-            if player.vault_progress < 0.74:
+            if reach > 0.32 and player.vault_progress < 0.68:
                 left_grip = &"left_reach"
         Player.State.SLIDING, Player.State.ROLLING, Player.State.HARD_LANDING:
             left_grip = &"left_brace"
@@ -335,7 +403,7 @@ func _play_viewmodel_grips(state: Player.State, wall_reach: float) -> void:
         projector_pose.play(right_grip, 0.085)
 
 
-func _update_first_person(delta: float, state: Player.State, speed: float, wall_reach: float) -> void:
+func _update_first_person(delta: float, state: Player.State, speed: float, reach: float) -> void:
     var drive := clampf(speed / 10.2, 0.0, 1.0)
     var swing := sin(_body_phase() * TAU) * drive if GAIT_SPEEDS.has(active_clip) else 0.0
     var right_target := RIGHT_REST + Vector3(0.012, 0.048, 0.07) * swing
@@ -358,29 +426,32 @@ func _update_first_person(delta: float, state: Player.State, speed: float, wall_
             brace = smoothstep(0.0, 0.68, player.hard_landing_timer / Player.HARD_LANDING_DURATION)
         Player.State.WALLRUN_HORIZONTAL:
             if player.wallrun_side < 0.0:
-                left_target = left_target.lerp(Vector3(-0.43, -0.19, -0.54), wall_reach)
-                left_rotation = left_rotation.lerp(Vector3(15.0, 24.0, -34.0), wall_reach)
+                left_target = left_target.lerp(Vector3(-0.43, -0.19, -0.54), reach)
+                left_rotation = left_rotation.lerp(Vector3(15.0, 24.0, -34.0), reach)
             else:
-                right_target = right_target.lerp(Vector3(0.44, -0.22, -0.52), wall_reach)
-                right_rotation = right_rotation.lerp(Vector3(14.0, -28.0, 32.0), wall_reach)
+                right_target = right_target.lerp(Vector3(0.44, -0.22, -0.52), reach)
+                right_rotation = right_rotation.lerp(Vector3(14.0, -28.0, 32.0), reach)
         Player.State.WALL_JUMP:
-            var climb := smoothstep(0.0, 0.18, 1.0 - player.wall_jump_timer / Player.WALL_JUMP_DURATION)
+            var climb := smoothstep(0.0, 0.18, 1.0 - player.wall_jump_timer / Player.WALL_JUMP_DURATION) * reach
             left_target = left_target.lerp(Vector3(-0.25, -0.22, -0.55), climb)
             right_target = right_target.lerp(Vector3(0.26, -0.23, -0.55), climb)
             left_rotation = left_rotation.lerp(Vector3(22.0, -18.0, 20.0), climb)
             right_rotation = right_rotation.lerp(Vector3(18.0, 16.0, -15.0), climb)
         Player.State.VAULTING:
-            var plant := _pose_envelope(player.vault_progress, 0.40, 0.58)
-            left_target = left_target.lerp(Vector3(-0.18, -0.16, -0.60), plant)
-            left_rotation = left_rotation.lerp(Vector3(24.0, -16.0, 20.0), plant)
+            var plant := _pose_envelope(player.vault_progress, 0.28, 0.50) * reach
+            var lip_in_view := first_person_camera.to_local(_vault_lip())
+            var hand_height := clampf(lip_in_view.y * 0.38, -0.36, -0.15)
+            left_target = left_target.lerp(Vector3(-0.18, hand_height, -0.60), plant)
+            left_rotation = left_rotation.lerp(Vector3(20.0, -16.0, 20.0), plant)
             right_target.y -= 0.07 * plant
         Player.State.AIR:
+            var rise := smoothstep(0.0, player.jump_velocity, player.velocity.y)
             var fall := smoothstep(0.0, 9.0, -player.velocity.y)
             var push := smoothstep(0.0, Player.WALL_BOOST_DURATION, player.wall_boost_timer)
-            left_target += Vector3(-0.065 * fall, 0.07 * fall, -0.07 * push)
-            right_target += Vector3(0.045 * fall, 0.03 * fall, -0.07 * push)
-            left_rotation.x += 12.0 * fall
-            right_rotation.x += 10.0 * fall
+            left_target += Vector3(-0.065 * fall, 0.12 * rise + 0.07 * fall, -0.065 * rise - 0.07 * push)
+            right_target += Vector3(0.045 * fall, 0.03 * fall - 0.04 * rise, 0.02 * rise - 0.07 * push)
+            left_rotation.x += 14.0 * rise + 12.0 * fall
+            right_rotation.x += 10.0 * fall - 8.0 * rise
 
     right_target = right_target.lerp(Vector3(0.30, -0.40, -0.50), brace)
     left_target = left_target.lerp(Vector3(-0.30, -0.38, -0.49), brace)
@@ -402,6 +473,20 @@ func _update_first_person(delta: float, state: Player.State, speed: float, wall_
     left.position = left.position.lerp(left_target, weight)
     right.rotation_degrees = right.rotation_degrees.lerp(right_rotation, weight)
     left.rotation_degrees = left.rotation_degrees.lerp(left_rotation, weight)
+
+    if state in [Player.State.WALLRUN_HORIZONTAL, Player.State.WALL_JUMP]:
+        var wall := player.wallrun_contact_plane if state == Player.State.WALLRUN_HORIZONTAL else player.wall_jump_contact_plane
+        _clear_hand_from_wall(right, right_skeleton, wall)
+        _clear_hand_from_wall(left, left_skeleton, wall)
+
+
+func _clear_hand_from_wall(hand: Node3D, rig: Skeleton3D, wall: Plane) -> void:
+    var correction := 0.0
+    for index in rig.get_bone_count():
+        var joint := rig.to_global(rig.get_bone_global_pose(index).origin)
+        correction = maxf(correction, HAND_WALL_MARGIN - wall.distance_to(joint))
+    if correction > 0.0:
+        hand.global_position += wall.normal * correction
 
 
 func _cast_phase() -> float:

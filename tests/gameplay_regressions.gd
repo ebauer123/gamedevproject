@@ -17,7 +17,10 @@ func _run() -> void:
 	current_scene = level
 	var player := level.get_node("Player") as Player
 	await _frames(35)
+	# These cases supply their own look input. Ignore hardware mouse movement.
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await _verify_wallrun(player)
+	await _verify_wall_hand_clearance(player)
 	await _verify_launch_momentum(player)
 	await _verify_buffered_wall_boost(player)
 	await _verify_wall_jump(player)
@@ -25,6 +28,8 @@ func _run() -> void:
 	await _verify_controls(player)
 	await _verify_rolls(player)
 	await _verify_body_animation(player)
+	await _verify_directional_animation(player)
+	await _verify_slide_animation(player)
 	await _verify_portals(player)
 	current_scene = null
 	level.queue_free()
@@ -48,7 +53,8 @@ func _verify_wallrun(player: Player) -> void:
 		and player.head.rotation.y > deg_to_rad(95.0) and is_zero_approx(player.head.rotation.z)
 		and is_equal_approx(player.head.rotation.x, deg_to_rad(20.0))
 		and visuals.active_clip == &"wall_run_right",
-		"Looking 100 degrees away and up keeps the wallrun movement and animation")
+		"Looking 100 degrees away and up keeps the wallrun movement and animation (state %s, look %s, clip %s)"
+		% [player.current_state, player.head.rotation_degrees, visuals.active_clip])
 	_expect(visuals.projector_pose.assigned_animation == &"relaxed",
 		"The wall hand relaxes when the player looks away")
 	player._look(Vector2(55.0, 20.0) * deg_to_rad(1.0) / player.mouse_sensitivity)
@@ -96,6 +102,33 @@ func _verify_wallrun(player: Player) -> void:
 	var view_after := player.camera.global_basis.z.normalized()
 	_expect(player.current_state == Player.State.WALLRUN_HORIZONTAL and view_before.dot(view_after) > 0.999,
 		"Entering a wallrun while moving backward preserves the camera view")
+
+
+func _verify_wall_hand_clearance(player: Player) -> void:
+	await _start_wallrun(player)
+	var visuals := player.get_node("RunnerVisuals")
+	var previous_yaw := 0.0
+	for yaw in [20.0, 45.0, 70.0, 90.0, 100.0]:
+		player._look(Vector2(yaw - previous_yaw, 0.0) * deg_to_rad(1.0) / player.mouse_sensitivity)
+		previous_yaw = yaw
+		await _frames(5)
+		var normal := player.wallrun_normal
+		var origin := player.camera.global_position
+		var wall := player._world_ray(origin, origin - normal)
+		_expect(player.current_state == Player.State.WALLRUN_HORIZONTAL and not wall.is_empty()
+			and _hands_clear_wall(visuals, wall, normal),
+			"The hands and gauntlet clear the wall at %.0f degrees of free look" % yaw)
+
+
+func _hands_clear_wall(visuals: Node3D, wall: Dictionary, normal: Vector3) -> bool:
+	var contact: Vector3 = wall.position
+	for hand: Node3D in [visuals.left, visuals.right]:
+		var skeleton := hand.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		for index in skeleton.get_bone_count():
+			var joint := skeleton.to_global(skeleton.get_bone_global_pose(index).origin)
+			if (joint - contact).dot(normal) < -0.005:
+				return false
+	return true
 
 
 func _verify_launch_momentum(player: Player) -> void:
@@ -307,6 +340,7 @@ func _verify_controls(player: Player) -> void:
 	_expect(not paused and not panel.visible, "A fresh Escape press resumes play")
 	if paused:
 		hud._on_resume_pressed()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _send_key(key: Key, pressed: bool, echo: bool = false) -> void:
@@ -380,6 +414,104 @@ func _verify_body_animation(player: Player) -> void:
 	visuals._update_body_pose(&"run", 5.5)
 	_expect(absf(visuals._body_phase() - 0.37) < 0.02,
 		"The walk-to-run transition keeps its stride phase")
+
+	visuals.toggle_review_camera()
+	visuals.play_cast_preview()
+	await _frames(13)
+	var first_cast_phase: float = visuals._body_phase()
+	visuals.play_cast_preview()
+	await _frames(3)
+	var replay_phase: float = visuals._body_phase()
+	_expect(visuals.active_clip == &"portal_cast" and first_cast_phase > 0.35 and replay_phase < 0.23,
+		"Replaying the cast starts the full-body animation from the beginning")
+	visuals.toggle_review_camera()
+	visuals.reset_after_respawn()
+
+
+func _verify_directional_animation(player: Player) -> void:
+	var visuals := player.get_node("RunnerVisuals")
+	player.teleport_to(Vector3(0, 0.02, 4), 0)
+	await _frames(12)
+	Input.action_press("move_back")
+	await _frames(25)
+	Input.action_release("move_back")
+	_expect(player.velocity.z > 3.0 and visuals.full_pose.speed_scale < 0.0,
+		"Moving backward reverses the gait playback")
+
+	player.teleport_to(Vector3(0, 0.02, 4), 0)
+	await _frames(12)
+	Input.action_press("move_right")
+	await _frames(25)
+	Input.action_release("move_right")
+	var strafe_forward: Vector3 = -visuals.body.global_basis.z
+	_expect(player.velocity.x > 3.0 and strafe_forward.dot(Vector3.RIGHT) > 0.92,
+		"The runner rig faces sideways travel instead of running forward in place")
+
+	player.teleport_to(Vector3(3.8, 0.02, 4), 0)
+	await _frames(12)
+	var resting_hand: Vector3 = visuals.left.position
+	Input.action_press("jump")
+	await _frames(2)
+	Input.action_release("jump")
+	await _frames(9)
+	_expect(player.current_state == Player.State.AIR and player.velocity.y > 1.0
+		and resting_hand.distance_to(visuals.left.position) > 0.04,
+		"A normal jump swings the left arm during takeoff")
+
+	await _start_vault_probe(player)
+	player._look(Vector2(150.0, 0.0) * deg_to_rad(1.0) / player.mouse_sensitivity)
+	await _frames(4)
+	var vault_forward: Vector3 = -visuals.body.global_basis.z
+	_expect(player.current_state == Player.State.VAULTING
+		and vault_forward.dot(player.vault_direction) > 0.95
+		and visuals.left_pose.assigned_animation == &"left_relaxed",
+		"Turning away mid-vault relaxes the glove without turning the runner rig")
+
+	await _start_vault_probe(player)
+	player._look(Vector2(0.0, -84.0) * deg_to_rad(1.0) / player.mouse_sensitivity)
+	await _frames(4)
+	_expect(player.current_state == Player.State.VAULTING
+		and visuals.left_pose.assigned_animation == &"left_relaxed",
+		"Looking up at the sky during a vault relaxes the reaching glove")
+
+
+func _start_vault_probe(player: Player) -> void:
+	player.teleport_to(Vector3(0, 0.02, 2.2), 0)
+	await _frames(12)
+	Input.action_press("move_forward")
+	for tick in 46:
+		await physics_frame
+		if player.current_state == Player.State.VAULTING and player.vault_progress >= 0.10:
+			break
+	Input.action_release("move_forward")
+
+
+func _verify_slide_animation(player: Player) -> void:
+	player.teleport_to(Vector3(2.0, 0.02, -0.74), 0.0)
+	await _frames(12)
+	player.momentum = 1.0
+	Input.action_press("crouch")
+	await _frames(2)
+	Input.action_release("crouch")
+	await _frames(75)
+	var visuals := player.get_node("RunnerVisuals")
+	var skeleton := visuals.body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var head_bone := skeleton.get_bone_global_pose(skeleton.find_bone("Head")).origin
+	_expect(player.current_state == Player.State.SLIDING and player.slide_timer < 0.0
+		and visuals.active_clip == &"slide" and skeleton.to_global(head_bone).y < 0.83,
+		"The runner holds the crouched slide pose while stalled beneath a duct")
+	Input.action_press("move_forward")
+	for tick in 65:
+		await physics_frame
+		if player.current_state != Player.State.SLIDING:
+			break
+	Input.action_release("move_forward")
+	await _frames(24)
+	var capsule := player.collision_shape.shape as CapsuleShape3D
+	_expect(player.current_state == Player.State.GROUND and visuals.body.scale.y > 0.995
+		and visuals.active_clip != &"slide" and is_equal_approx(capsule.height, Player.STANDING_HEIGHT),
+		"Crawling past the duct restores standing height and releases the slide pose (state %s, position %s, height %.2f, scale %.3f, clip %s)"
+		% [player.current_state, player.position, capsule.height, visuals.body.scale.y, visuals.active_clip])
 
 
 func _verify_portals(player: Player) -> void:

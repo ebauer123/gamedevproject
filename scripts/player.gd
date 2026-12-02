@@ -46,11 +46,13 @@ var slide_timer: float = 0.0
 var wallrun_timer: float = 0.0
 var wallrun_side: float = 0.0 # -1 left, 1 right
 var wallrun_normal := Vector3.ZERO
+var wallrun_contact_plane := Plane()
 var wallrun_direction := Vector3.ZERO
 var wallrun_speed := 0.0
 var wallrun_surface := RID()
 var wall_jump_surface := RID()
 var wall_jump_normal := Vector3.ZERO
+var wall_jump_contact_plane := Plane()
 var wall_jump_timer := 0.0
 var wall_boost_timer := 0.0
 var wall_boost_bonus := Vector3.ZERO
@@ -472,7 +474,8 @@ func _can_wallrun_on(ray: RayCast3D) -> bool:
 func _start_wallrun(ray: RayCast3D, direction: Vector3) -> void:
 	current_state = State.WALLRUN_HORIZONTAL
 	wallrun_timer = 1.3
-	wallrun_normal = ray.get_collision_normal().slide(Vector3.UP).normalized()
+	wallrun_contact_plane = Plane(ray.get_collision_normal(), ray.get_collision_point())
+	wallrun_normal = wallrun_contact_plane.normal.slide(Vector3.UP).normalized()
 	wallrun_surface = ray.get_collider_rid()
 	wallrun_direction = direction
 	wallrun_speed = maxf(velocity.slide(Vector3.UP).length(), max_sprint_speed * 1.05)
@@ -535,6 +538,7 @@ func _try_wall_jump() -> bool:
 
 	current_state = State.WALL_JUMP
 	wall_jump_surface = ray_wall_front.get_collider_rid()
+	wall_jump_contact_plane = Plane(normal, ray_wall_front.get_collision_point())
 	wall_jump_normal = normal.slide(Vector3.UP).normalized()
 	wall_jump_timer = WALL_JUMP_DURATION
 	jump_buffer_timer = 0.0
