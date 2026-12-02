@@ -24,6 +24,7 @@ func _run() -> void:
 	await _verify_auto_vault(player)
 	await _verify_controls(player)
 	await _verify_rolls(player)
+	await _verify_body_animation(player)
 	await _verify_portals(player)
 	current_scene = null
 	level.queue_free()
@@ -48,6 +49,8 @@ func _verify_wallrun(player: Player) -> void:
 		and is_equal_approx(player.head.rotation.x, deg_to_rad(20.0))
 		and visuals.active_clip == &"wall_run_right",
 		"Looking 100 degrees away and up keeps the wallrun movement and animation")
+	_expect(visuals.projector_pose.assigned_animation == &"relaxed",
+		"The wall hand relaxes when the player looks away")
 	player._look(Vector2(55.0, 20.0) * deg_to_rad(1.0) / player.mouse_sensitivity)
 	var aim := (-player.camera.global_basis.z).slide(Vector3.UP).normalized()
 	var run_speed := player.velocity.slide(Vector3.UP).length()
@@ -326,9 +329,16 @@ func _verify_rolls(player: Player) -> void:
 			break
 	_expect(player.current_state == Player.State.ROLLING, "Landing the drop while crouching starts a roll")
 	var camera_points_back := false
+	var body_clears_view := false
+	var visuals := player.get_node("RunnerVisuals")
+	var runner_legs := visuals.body.find_child("RunnerLegs", true, false) as MeshInstance3D
 	for tick in 34:
 		await physics_frame
 		camera_points_back = camera_points_back or player.camera.global_basis.z.z < -0.01
+		if player.current_state == Player.State.ROLLING and player.roll_timer > 0.12:
+			body_clears_view = visuals.right.visible and visuals.left.visible \
+				and runner_legs.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_expect(body_clears_view, "The rolling rig clears the first-person view while hands remain visible")
 	Input.action_release("crouch")
 	_expect(not camera_points_back and is_equal_approx(player.head.rotation.x, deg_to_rad(-80.0)),
 		"Rolling with the camera pointed down keeps the view facing forward")
@@ -348,6 +358,28 @@ func _verify_rolls(player: Player) -> void:
 	Input.action_release("crouch")
 	_expect(rolled and not airborne_roll and player.current_state == Player.State.AIR,
 		"Rolling off the rooftop edge switches to falling")
+
+
+func _verify_body_animation(player: Player) -> void:
+	var visuals := player.get_node("RunnerVisuals")
+	player.teleport_to(Vector3(3.8, 1.0, 4.0), 0.0)
+	var saw_soft_landing := false
+	for tick in 40:
+		await physics_frame
+		if visuals.active_clip == &"land" and visuals.projector_pose.assigned_animation == &"brace":
+			saw_soft_landing = true
+			break
+	_expect(saw_soft_landing, "A real soft landing triggers the body clip and first-person brace")
+	await _frames(20)
+	var runner_legs := visuals.body.find_child("RunnerLegs", true, false) as MeshInstance3D
+	_expect(runner_legs.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON,
+		"The runner's legs render again at standing height")
+
+	visuals._update_body_pose(&"walk", 3.0)
+	visuals.full_pose.seek(visuals.full_pose.current_animation_length * 0.37, true)
+	visuals._update_body_pose(&"run", 5.5)
+	_expect(absf(visuals._body_phase() - 0.37) < 0.02,
+		"The walk-to-run transition keeps its stride phase")
 
 
 func _verify_portals(player: Player) -> void:
@@ -370,6 +402,12 @@ func _verify_portals(player: Player) -> void:
 	_expect(linked, "Both ends can be placed across the first rooftop gap")
 	if not linked:
 		return
+	await _frames(12)
+	_expect(not hands.cast_flash_pending and effects.get_child_count() > 0,
+		"A successful cast shows its muzzle effect early in the gesture")
+	await _frames(20)
+	_expect(hands.preview_cast_remaining <= 0.0 and hands.projector_pose.assigned_animation == &"relaxed",
+		"The gauntlet returns to its relaxed pose within half a second")
 
 	var entry := gun.cyan_portal.global_position
 	var exit := gun.magenta_portal.global_position
