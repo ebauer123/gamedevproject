@@ -182,6 +182,7 @@ mesh = SubResource("Mesh_parapet_side")
 surface_material_override/0 = SubResource("Mat_parapet_red")
 
 [node name="ACUnitVault" parent="." unique_id=975500957 instance=ExtResource("5_ac")]
+springboard_enabled = false
 
 [node name="Bag1" parent="." unique_id=11729076 instance=ExtResource("9_bag")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)

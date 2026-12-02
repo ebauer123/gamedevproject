@@ -20,7 +20,9 @@ extends CanvasLayer
 @onready var resume_button: Button = $PausePanel/VBox/ResumeButton
 @onready var pause_restart_button: Button = $PausePanel/VBox/PauseRestartButton
 
-var player_ref: CharacterBody3D = null
+const Player := preload("res://scripts/player.gd")
+
+var player_ref: Player = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -50,11 +52,11 @@ func _process(_delta: float) -> void:
 	if not player_ref:
 		var gm = get_node_or_null("/root/GameManager")
 		if gm and gm.player:
-			player_ref = gm.player
+			player_ref = gm.player as Player
 	
 	if player_ref and is_instance_valid(player_ref):
 		var h_speed = Vector2(player_ref.velocity.x, player_ref.velocity.z).length()
-		var flow_pct = int(player_ref.momentum * 100.0) if "momentum" in player_ref else 0
+		var flow_pct = int(player_ref.momentum * 100.0)
 		if speed_label:
 			speed_label.text = "%.1f m/s  (FLOW: %d%%)" % [h_speed, flow_pct]
 		
@@ -64,22 +66,18 @@ func _update_action_prompt() -> void:
 	if not prompt_label or not player_ref:
 		return
 	
-	var state_name = player_ref.current_state if "current_state" in player_ref else -1
-	# player_ref.State: 5=HANGING, 1=AIR, 3=WALLRUN_HORIZ, 4=WALLRUN_VERT
-	if state_name == 5: # HANGING
-		prompt_label.text = "[W / SPACE] MANTLE UP   |   [S / CTRL] DROP"
-		prompt_label.visible = true
-	elif state_name == 1 and player_ref.velocity.y < -8.0: # AIR high drop
+	var state := player_ref.current_state
+	if state == Player.State.AIR and player_ref.velocity.y < -8.0:
 		prompt_label.text = "[CTRL] TIMED PARKOUR ROLL!"
-		prompt_label.visible = true
-	elif state_name == 3: # WALLRUN_HORIZONTAL
-		prompt_label.text = "[SPACE] WALL JUMP KICK"
-		prompt_label.visible = true
-	elif state_name == 4: # WALLRUN_VERTICAL
+	elif state == Player.State.WALLRUN_HORIZONTAL:
+		prompt_label.text = "[SPACE] WALL-BOOST"
+	elif state == Player.State.WALL_JUMP:
 		prompt_label.text = "[SPACE] WALL TURN & KICK"
-		prompt_label.visible = true
 	else:
-		prompt_label.visible = false
+		prompt_label.hide()
+		return
+	prompt_label.show()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE):

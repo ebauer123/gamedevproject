@@ -1,6 +1,7 @@
 extends Node3D
 ## Art overlay for the prototype's main scene. Existing gameplay nodes own all collision and triggers.
 
+const Player := preload("res://scripts/player.gd")
 const RUNNER_VISUALS := preload("res://art/runner_visuals.gd")
 const FX := preload("res://art/vector_fx.gd")
 const FLOW_METER := preload("res://art/vector_hud.gd")
@@ -26,7 +27,7 @@ const GUARD_DEMOS := [&"enemy_patrol", &"enemy_chase", &"enemy_aim",
 
 @export var review_helpers := false
 var level: Node3D
-var player: CharacterBody3D
+var player: Player
 var runner: RUNNER_VISUALS
 var effects: FX
 var flow_meter: FLOW_METER
@@ -44,7 +45,7 @@ func _ready() -> void:
 
 func _install() -> void:
     level = get_parent() as Node3D
-    player = level.get_node_or_null("Player") as CharacterBody3D
+    player = level.get_node_or_null("Player") as Player
     if player == null:
         return
     effects = FX.new()
@@ -68,8 +69,8 @@ func _process(delta: float) -> void:
     if not is_instance_valid(runner):
         return
     runner.update_art(delta)
-    var current_player_state: int = int(player.get("current_state"))
-    if current_player_state == RUNNER_VISUALS.Movement.HARD_LANDING and prior_player_state != RUNNER_VISUALS.Movement.HARD_LANDING:
+    var current_player_state := player.current_state
+    if current_player_state == Player.State.HARD_LANDING and prior_player_state != Player.State.HARD_LANDING:
         effects.pulse(player.global_position + Vector3.UP * 0.04, Vector3.UP, Color("#ff3b5c"), 1.2)
     prior_player_state = current_player_state
     if is_instance_valid(crosshair):
@@ -228,8 +229,8 @@ func _style_hud() -> void:
         panel_theme.content_margin_top = 24
         panel_theme.content_margin_bottom = 24
         panel.add_theme_stylebox_override("panel", panel_theme)
-        if panel_name == &"PausePanel":
-            _position_pause_panel(panel)
+        if panel_name == &"PausePanel" and review_helpers:
+            _add_pause_inspection_button(panel)
     var bottom := hud.get_node_or_null("BottomBar/VBox") as VBoxContainer
     if bottom != null:
         flow_meter = FLOW_METER.new()
@@ -241,25 +242,17 @@ func _style_hud() -> void:
     if center_dot != null:
         center_dot.color = Color("#e3fdff")
 
-func _position_pause_panel(panel: PanelContainer) -> void:
-    panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-    panel.offset_left = -294.0
-    panel.offset_right = -30.0
-    panel.offset_top = -126.0
-    panel.offset_bottom = 126.0
-    panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-    panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-    if review_helpers:
-        runner_view_button = Button.new()
-        runner_view_button.name = "RunnerViewButton"
-        runner_view_button.custom_minimum_size = Vector2(165.0, 36.0)
-        runner_view_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-        runner_view_button.pressed.connect(_toggle_runner_inspection)
-        panel.visibility_changed.connect(_leave_pause_inspection.bind(panel))
-        var menu := panel.get_node("VBox") as VBoxContainer
-        menu.add_child(runner_view_button)
-        menu.move_child(runner_view_button, 2)
-        _sync_runner_view_button()
+func _add_pause_inspection_button(panel: PanelContainer) -> void:
+    runner_view_button = Button.new()
+    runner_view_button.name = "RunnerViewButton"
+    runner_view_button.custom_minimum_size = Vector2(165.0, 36.0)
+    runner_view_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    runner_view_button.pressed.connect(_toggle_runner_inspection)
+    panel.visibility_changed.connect(_leave_pause_inspection.bind(panel))
+    var menu := panel.get_node("VBox") as VBoxContainer
+    menu.add_child(runner_view_button)
+    menu.move_child(runner_view_button, 2)
+    _sync_runner_view_button()
 
 func _toggle_runner_inspection() -> void:
     runner.toggle_review_camera(true)
