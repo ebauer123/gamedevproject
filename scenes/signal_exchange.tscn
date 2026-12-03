@@ -68,11 +68,23 @@ size = Vector3(18, 20, 35.5)
 [sub_resource type="BoxMesh" id="Mesh_ServiceRoof"]
 size = Vector3(18, 20, 35.5)
 
-[sub_resource type="BoxShape3D" id="Shape_SummitRooftop"]
+[sub_resource type="BoxShape3D" id="Shape_SummitTransferRoof"]
 size = Vector3(18, 20, 28.5)
 
-[sub_resource type="BoxMesh" id="Mesh_SummitRooftop"]
+[sub_resource type="BoxMesh" id="Mesh_SummitTransferRoof"]
 size = Vector3(18, 20, 28.5)
+
+[sub_resource type="BoxShape3D" id="Shape_EastReceiverRoof"]
+size = Vector3(28, 20, 41)
+
+[sub_resource type="BoxMesh" id="Mesh_EastReceiverRoof"]
+size = Vector3(28, 20, 41)
+
+[sub_resource type="BoxShape3D" id="Shape_SummitRooftop"]
+size = Vector3(18, 20, 39.5)
+
+[sub_resource type="BoxMesh" id="Mesh_SummitRooftop"]
+size = Vector3(18, 20, 39.5)
 
 [sub_resource type="BoxShape3D" id="Shape_Sign"]
 size = Vector3(4.2, 2.3, 0.24)
@@ -97,6 +109,12 @@ size = Vector3(11.7, 2.2, 10)
 
 [sub_resource type="BoxMesh" id="Mesh_DeckTrim"]
 size = Vector3(8, 0.024, 0.16)
+
+[sub_resource type="BoxShape3D" id="Shape_DownlinkCooling"]
+size = Vector3(2.2, 4, 8)
+
+[sub_resource type="BoxMesh" id="Mesh_DownlinkCooling"]
+size = Vector3(2.2, 4, 8)
 
 [sub_resource type="BoxMesh" id="Mesh_SkylineBldg01"]
 size = Vector3(13, 67, 12)
@@ -127,6 +145,18 @@ size = Vector3(16, 70, 14)
 
 [sub_resource type="BoxMesh" id="Mesh_SkylineBldg10"]
 size = Vector3(16, 75, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg11"]
+size = Vector3(11, 69, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg12"]
+size = Vector3(14, 75, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg13"]
+size = Vector3(14, 68, 12)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg14"]
+size = Vector3(17, 77, 15)
 
 [node name="SignalExchange" type="Node3D"]
 script = ExtResource("level")
@@ -195,8 +225,28 @@ shape = SubResource("Shape_ServiceRoof")
 mesh = SubResource("Mesh_ServiceRoof")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SummitRooftop" type="StaticBody3D" parent="."]
+[node name="SummitTransferRoof" type="StaticBody3D" parent="."]
 position = Vector3(-7, 11.6, -218.75)
+
+[node name="Collision" type="CollisionShape3D" parent="SummitTransferRoof"]
+shape = SubResource("Shape_SummitTransferRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="SummitTransferRoof"]
+mesh = SubResource("Mesh_SummitTransferRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="EastReceiverRoof" type="StaticBody3D" parent="."]
+position = Vector3(37, 7.6, -223.5)
+
+[node name="Collision" type="CollisionShape3D" parent="EastReceiverRoof"]
+shape = SubResource("Shape_EastReceiverRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastReceiverRoof"]
+mesh = SubResource("Mesh_EastReceiverRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SummitRooftop" type="StaticBody3D" parent="."]
+position = Vector3(29.5, 7.6, -268.25)
 
 [node name="Collision" type="CollisionShape3D" parent="SummitRooftop"]
 shape = SubResource("Shape_SummitRooftop")
@@ -472,7 +522,7 @@ outline_size = 5
 
 [node name="Instruction" type="Label3D" parent="ExchangeLiftSign"]
 position = Vector3(0, -0.07, 0.132)
-text = "SPRINGBOARD TO EXTRACTION"
+text = "SPRINGBOARD TO THE FINAL LINK"
 font_size = 64
 pixel_size = 0.0035
 modulate = Color(0.93, 0.98, 1, 1)
@@ -496,8 +546,107 @@ checkpoint_index = 5
 [node name="BagSignal" parent="." instance=ExtResource("bag")]
 position = Vector3(-7.15, 22.5, -221)
 
+[node name="DownlinkSign" type="StaticBody3D" parent="."]
+position = Vector3(-12.5, 22.75, -217.5)
+
+[node name="Collision" type="CollisionShape3D" parent="DownlinkSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="DownlinkSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="DownlinkSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "FINAL DOWNLINK"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="DownlinkSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "LOOK RIGHT AND DOWN"
+font_size = 64
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="DownlinkEntry" parent="." instance=ExtResource("bulkhead")]
+position = Vector3(-7.15, 21.6, -229.8)
+
+[node name="DownlinkEntryLabel" type="Label3D" parent="."]
+position = Vector3(-7.15, 25.1, -228.04)
+text = "03  ENTRY"
+font_size = 64
+pixel_size = 0.008
+modulate = Color(0.12, 0.16, 0.20, 1)
+outline_size = 0
+
+[node name="DownlinkReceiver" parent="." instance=ExtResource("bulkhead")]
+position = Vector3(33, 17.6, -217.3)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="DownlinkReceiverLabel" type="Label3D" parent="."]
+position = Vector3(31.238, 21.1, -217.3)
+text = "03  RECEIVER"
+font_size = 64
+pixel_size = 0.008
+modulate = Color(0.12, 0.16, 0.20, 1)
+outline_size = 0
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="DownlinkFloorCue" type="MeshInstance3D" parent="."]
+position = Vector3(29.5, 17.616, -221.8)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint6" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(29.5, 17.6, -224.5)
+checkpoint_index = 6
+
+[node name="VentDuctSlide3" parent="." instance=ExtResource("duct")]
+position = Vector3(29.5, 17.6, -233)
+
+[node name="DownlinkGapTakeoff" type="MeshInstance3D" parent="."]
+position = Vector3(29.5, 17.616, -243.69)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="DownlinkGapLanding" type="MeshInstance3D" parent="."]
+position = Vector3(29.5, 17.616, -248.8)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint7" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(29.5, 17.6, -257)
+checkpoint_index = 7
+
+[node name="DownlinkCoolingWest" type="StaticBody3D" parent="."]
+position = Vector3(24.85, 19.6, -269.1)
+
+[node name="Collision" type="CollisionShape3D" parent="DownlinkCoolingWest"]
+shape = SubResource("Shape_DownlinkCooling")
+
+[node name="Mesh" type="MeshInstance3D" parent="DownlinkCoolingWest"]
+mesh = SubResource("Mesh_DownlinkCooling")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="DownlinkCoolingEast" type="StaticBody3D" parent="."]
+position = Vector3(34.15, 19.6, -269.1)
+
+[node name="Collision" type="CollisionShape3D" parent="DownlinkCoolingEast"]
+shape = SubResource("Shape_DownlinkCooling")
+
+[node name="Mesh" type="MeshInstance3D" parent="DownlinkCoolingEast"]
+mesh = SubResource("Mesh_DownlinkCooling")
+surface_material_override/0 = SubResource("Graphite")
+
 [node name="ExtractionDoor" parent="." instance=ExtResource("exit")]
-position = Vector3(-7.15, 21.6, -228)
+position = Vector3(29.5, 17.6, -282)
 
 [node name="SkylineBldg01" type="MeshInstance3D" parent="."]
 position = Vector3(-66, -11.5, -8)
@@ -556,5 +705,29 @@ surface_material_override/0 = SubResource("Ceramic")
 [node name="SkylineBldg10" type="MeshInstance3D" parent="."]
 position = Vector3(-8, -7.5, -258)
 mesh = SubResource("Mesh_SkylineBldg10")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg11" type="MeshInstance3D" parent="."]
+position = Vector3(58, -10.5, -229)
+mesh = SubResource("Mesh_SkylineBldg11")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg12" type="MeshInstance3D" parent="."]
+position = Vector3(53, -7.5, -268)
+mesh = SubResource("Mesh_SkylineBldg12")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg13" type="MeshInstance3D" parent="."]
+position = Vector3(10, -11, -278)
+mesh = SubResource("Mesh_SkylineBldg13")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg14" type="MeshInstance3D" parent="."]
+position = Vector3(34, -6.5, -305)
+mesh = SubResource("Mesh_SkylineBldg14")
 cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
