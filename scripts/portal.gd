@@ -28,6 +28,9 @@ const FIELD_COLOR_MAGENTA := Color("#ff43b4")
 const FIT_HALF_WIDTH := 0.90
 const FIT_HALF_HEIGHT := 1.365
 
+# Both portal models draw the field on this local +Z plane.
+const FIELD_FORWARD := 0.044
+
 @export var end_color: EndColor = EndColor.CYAN:
 	set(value):
 		if end_color == value:
