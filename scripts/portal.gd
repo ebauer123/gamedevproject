@@ -28,7 +28,13 @@ const FIELD_COLOR_MAGENTA := Color("#ff43b4")
 const FIT_HALF_WIDTH := 0.90
 const FIT_HALF_HEIGHT := 1.365
 
-@export var end_color: EndColor = EndColor.CYAN
+@export var end_color: EndColor = EndColor.CYAN:
+	set(value):
+		if end_color == value:
+			return
+		end_color = value
+		if is_node_ready():
+			_build_field_visual()
 ## Adds the standing surround prop beneath the opening.
 @export var with_mount: bool = false
 ## Tint of the energy field. Left transparent it follows the art palette: cyan for
@@ -39,6 +45,7 @@ const FIT_HALF_HEIGHT := 1.365
 
 
 var linked_portal: Portal
+var support_rid: RID
 var field_material: ShaderMaterial
 var field_link_active := false
 
@@ -55,6 +62,15 @@ func build_visual() -> void:
 		mount.name = "Mount"
 		mount.position = Vector3(0.0, -MOUNT_OPENING_HEIGHT, -MOUNT_OPENING_FORWARD)
 		add_child(mount)
+	_build_field_visual()
+
+
+func _build_field_visual() -> void:
+	var previous := get_node_or_null("Field")
+	if previous != null:
+		remove_child(previous)
+		previous.queue_free()
+	field_material = null
 	var model := (MODEL_MAGENTA if end_color == EndColor.MAGENTA else MODEL_CYAN).instantiate() as Node3D
 	model.name = "Field"
 	add_child(model)
@@ -96,7 +112,8 @@ func outward_normal() -> Vector3:
 
 
 ## Flattens the opening against a wall so its +Z points along `normal`.
-func place_on_wall(point: Vector3, normal: Vector3) -> void:
+func place_on_wall(point: Vector3, normal: Vector3, support := RID()) -> void:
+	support_rid = support
 	var facing := normal.normalized()
 	var up := Vector3.UP if absf(facing.y) < 0.98 else Vector3.FORWARD
 	global_transform = Transform3D(Basis.looking_at(-facing, up), point + facing * 0.05)

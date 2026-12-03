@@ -19,7 +19,7 @@ A grounded, physics-based first-person parkour game inspired by *Mirror's Edge*.
 | **Wall Jump** | Press <kbd>Space</kbd> against a wall while airborne | Rise once per wall contact. Press <kbd>Space</kbd> again to kick away as the camera turns. |
 | **Wallrun** | Jump alongside a vertical wall with momentum | Run along the wall and look around with the mouse. |
 | **Wall-Boost** | Press <kbd>Space</kbd> during a wallrun or just before reaching a side wall | Launches in the direction you aim, with a brief speed boost and clearance from the wall. |
-| **Place portals** | Left click or <kbd>Q</kbd> for cyan, right click for purple | Place both on marked walls, then enter either opening to cross. |
+| **Place portals** | Left click or <kbd>Q</kbd> for cyan, right click for purple | Link two marked walls. Shoot an existing opening with the opposite color to swap the ends, or recolor a single opening. |
 | **Restart Checkpoint** | <kbd>R</kbd> | Respawns instantly at the current rooftop checkpoint. |
 | **Pause Menu** | <kbd>Esc</kbd> | Releases mouse and opens the pause menu. |
 

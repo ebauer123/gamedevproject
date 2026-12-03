@@ -18,7 +18,7 @@ var camera: Camera3D
 var cyan_portal: Portal
 var magenta_portal: Portal
 
-var _directional_walls: Dictionary[int, DirectionalPortalWall] = {}
+var _directional_walls: Dictionary[Portal, DirectionalPortalWall] = {}
 var _queued_color: Portal.EndColor
 var _cast_queued := false
 var _cooldown_left: float = 0.0
@@ -72,17 +72,22 @@ func cast(color: Portal.EndColor = Portal.EndColor.CYAN) -> bool:
 	var point: Vector3 = hit.position
 	var normal: Vector3 = hit.normal
 	var other := magenta_portal if color == Portal.EndColor.CYAN else cyan_portal
+	var overlaps_other := _overlaps_portal(point, normal, other)
+	var change_color: bool = overlaps_other and other.support_rid == hit.rid and _hits_opening(point, other)
 	if distance < min_cast_distance \
 			or absf(normal.y) > max_surface_slope \
 			or surface == null or not surface.is_in_group(SURFACE_GROUP) \
-			or not _surface_fits(hit, wall != null) \
-			or _overlaps_portal(point, normal, other):
+			or (not change_color and (overlaps_other or not _surface_fits(hit, wall != null))):
 		_play_sound(0.55, -7.0)
 		_cooldown_left = cast_cooldown
 		return false
 
-	var portal := _anchor_portal(point, normal, color, other)
-	_update_wall_cue(color, wall, portal)
+	var portal: Portal
+	if change_color:
+		portal = _swap_colors(color, other)
+	else:
+		portal = _anchor_portal(point, normal, hit.rid, color, other)
+	_update_wall_cue(wall, portal)
 	var view_model := player.get_node_or_null("RunnerVisuals")
 	if view_model != null:
 		view_model.play_cast_preview(portal.resolved_field_color())
@@ -126,34 +131,63 @@ func _overlaps_portal(point: Vector3, normal: Vector3, other: Portal) -> bool:
 		and absf(offset.y) < 2.0 * Portal.FIT_HALF_HEIGHT
 
 
-func _anchor_portal(point: Vector3, normal: Vector3, color: Portal.EndColor, other: Portal) -> Portal:
+func _hits_opening(point: Vector3, portal: Portal) -> bool:
+	var offset := portal.to_local(point)
+	var aperture := Vector2(offset.x / Portal.FIT_HALF_WIDTH, offset.y / Portal.FIT_HALF_HEIGHT)
+	return aperture.length_squared() <= 1.0
+
+
+func _anchor_portal(point: Vector3, normal: Vector3, support: RID,
+		color: Portal.EndColor, other: Portal) -> Portal:
 	var portal := cyan_portal if color == Portal.EndColor.CYAN else magenta_portal
 	if not is_instance_valid(portal):
 		portal = PORTAL_SCENE.instantiate() as Portal
 		portal.end_color = color
-		if color == Portal.EndColor.CYAN:
-			portal.name = "CyanPortal"
-			cyan_portal = portal
-		else:
-			portal.name = "MagentaPortal"
-			magenta_portal = portal
+		_store_portal(color, portal)
 		player.get_parent().add_child(portal)
-	portal.place_on_wall(point, normal)
+	portal.place_on_wall(point, normal, support)
 	if is_instance_valid(other):
 		portal.linked_portal = other
 		other.linked_portal = portal
 	return portal
 
 
-func _update_wall_cue(color: Portal.EndColor, wall: DirectionalPortalWall, portal: Portal) -> void:
-	var previous := _directional_walls.get(color) as DirectionalPortalWall
+## Keep the linked openings and their collision areas in place while exchanging colors.
+func _swap_colors(color: Portal.EndColor, target: Portal) -> Portal:
+	var previous_color := target.end_color
+	var previous := cyan_portal if color == Portal.EndColor.CYAN else magenta_portal
+	# Free the target's color-based node name before assigning it to the other end.
+	target.name = &"Portal"
+	if not is_instance_valid(previous):
+		previous = null
+	if previous != null:
+		previous.end_color = previous_color
+		var previous_wall := _directional_walls.get(previous) as DirectionalPortalWall
+		_update_wall_cue(previous_wall, previous)
+	_store_portal(previous_color, previous)
+	target.end_color = color
+	_store_portal(color, target)
+	return target
+
+
+func _store_portal(color: Portal.EndColor, portal: Portal) -> void:
+	if color == Portal.EndColor.CYAN:
+		cyan_portal = portal
+	else:
+		magenta_portal = portal
+	if portal != null:
+		portal.name = &"CyanPortal" if color == Portal.EndColor.CYAN else &"MagentaPortal"
+
+
+func _update_wall_cue(wall: DirectionalPortalWall, portal: Portal) -> void:
+	var previous := _directional_walls.get(portal) as DirectionalPortalWall
 	if is_instance_valid(previous) and previous != wall:
 		previous.show_portal(null)
 	if wall != null:
 		wall.show_portal(portal)
-		_directional_walls[color] = wall
+		_directional_walls[portal] = wall
 	else:
-		_directional_walls.erase(color)
+		_directional_walls.erase(portal)
 
 
 func _play_sound(pitch: float, volume: float) -> void:
