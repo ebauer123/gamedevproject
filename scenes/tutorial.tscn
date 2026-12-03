@@ -153,7 +153,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.008, -63.055946)
 [node name="Checkpoint" parent="." unique_id=1542815120 instance=ExtResource("7_0cr88")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -48)
 
-[node name="ACUnit" parent="." unique_id=1939770094 instance=ExtResource("5_rwowx")]
+[node name="ACUnitVault" parent="." unique_id=1939770094 instance=ExtResource("5_rwowx")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -87.7)
 
 [node name="Rooftop5" type="StaticBody3D" parent="." unique_id=655463777]
