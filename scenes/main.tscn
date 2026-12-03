@@ -19,12 +19,12 @@ ground_bottom_color = Color(0.12, 0.14, 0.18, 1)
 ground_horizon_color = Color(0.72, 0.78, 0.86, 1)
 sun_angle_max = 28.0
 
-[sub_resource type="Sky" id="Sky_runner"]
+[sub_resource type="Sky" id="Sky_ya4ey"]
 sky_material = SubResource("ProceduralSkyMaterial_runner")
 
 [sub_resource type="Environment" id="Environment_runner"]
 background_mode = 2
-sky = SubResource("Sky_runner")
+sky = SubResource("Sky_ya4ey")
 tonemap_mode = 2
 tonemap_exposure = 1.05
 glow_enabled = true
