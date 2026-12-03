@@ -179,6 +179,18 @@ horizontal_alignment = 1
 vertical_alignment = 1
 double_sided = false
 
+[node name="BackStatus" type="Label3D" parent="."]
+position = Vector3(0, 0.96, -0.727)
+rotation_degrees = Vector3(0, 180, 0)
+text = "SHOOT FRAME"
+font_size = 74
+pixel_size = 0.0044
+outline_size = 0
+modulate = Color(0.99, 0.76, 0.39, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+double_sided = false
+
 [node name="LeftArrow" type="Label3D" parent="."]
 position = Vector3(-1.907, 1.85, 0)
 rotation_degrees = Vector3(0, -90, 0)

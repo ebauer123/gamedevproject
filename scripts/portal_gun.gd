@@ -18,6 +18,7 @@ var camera: Camera3D
 var cyan_portal: Portal
 var magenta_portal: Portal
 
+var _directional_walls: Dictionary[int, DirectionalPortalWall] = {}
 var _queued_color: Portal.EndColor
 var _cast_queued := false
 var _cooldown_left: float = 0.0
@@ -81,6 +82,7 @@ func cast(color: Portal.EndColor = Portal.EndColor.CYAN) -> bool:
 		return false
 
 	var portal := _anchor_portal(point, normal, color, other)
+	_update_wall_cue(color, wall, portal)
 	var view_model := player.get_node_or_null("RunnerVisuals")
 	if view_model != null:
 		view_model.play_cast_preview(portal.resolved_field_color())
@@ -141,6 +143,17 @@ func _anchor_portal(point: Vector3, normal: Vector3, color: Portal.EndColor, oth
 		portal.linked_portal = other
 		other.linked_portal = portal
 	return portal
+
+
+func _update_wall_cue(color: Portal.EndColor, wall: DirectionalPortalWall, portal: Portal) -> void:
+	var previous := _directional_walls.get(color) as DirectionalPortalWall
+	if is_instance_valid(previous) and previous != wall:
+		previous.show_portal(null)
+	if wall != null:
+		wall.show_portal(portal)
+		_directional_walls[color] = wall
+	else:
+		_directional_walls.erase(color)
 
 
 func _play_sound(pitch: float, volume: float) -> void:

@@ -35,7 +35,8 @@ so place the destination wall facing the intended landing.
 
 The amber-framed `scenes/directional_portal_wall.tscn` uses one fixed opening.
 Shoot anywhere on the wall, including the frame, back, or sides. The opening
-appears on the pale face marked **Portal Side**. Rotate the whole wall to aim
+appears on the pale face marked **Portal Side**. The arrows and rear indicator
+show the placed portal color. Rotate the whole wall to aim
 that face at a clear landing. **Bearing Run**, after Portal Tutorial, teaches
 back-face placement and a sideways rooftop transfer.
 

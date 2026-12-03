@@ -64,16 +64,16 @@ size = Vector3(20, 25, 38)
 size = Vector3(20, 25, 38)
 
 [sub_resource type="BoxShape3D" id="Rooftop3Shape"]
-size = Vector3(25, 25, 18)
+size = Vector3(18, 25, 25)
 
 [sub_resource type="BoxMesh" id="Rooftop3Mesh"]
-size = Vector3(25, 25, 18)
+size = Vector3(18, 25, 25)
 
 [sub_resource type="BoxShape3D" id="SummitRooftopShape"]
-size = Vector3(26.8, 25, 18)
+size = Vector3(18, 25, 26.8)
 
 [sub_resource type="BoxMesh" id="SummitRooftopMesh"]
-size = Vector3(26.8, 25, 18)
+size = Vector3(18, 25, 26.8)
 
 [sub_resource type="BoxShape3D" id="CableCoverShape"]
 size = Vector3(4.5, 0.58, 1.05)
@@ -201,6 +201,7 @@ surface_material_override/0 = SubResource("Ceramic")
 
 [node name="Rooftop3" type="StaticBody3D" parent="."]
 position = Vector3(33.5, -3, -105)
+rotation_degrees = Vector3(0, -90, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="Rooftop3"]
 shape = SubResource("Rooftop3Shape")
@@ -211,6 +212,7 @@ surface_material_override/0 = SubResource("Ceramic")
 
 [node name="SummitRooftop" type="StaticBody3D" parent="."]
 position = Vector3(65, -3, -105)
+rotation_degrees = Vector3(0, -90, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="SummitRooftop"]
 shape = SubResource("SummitRooftopShape")
@@ -355,7 +357,7 @@ double_sided = false
 [node name="FirstInstruction" type="Label3D" parent="."]
 position = Vector3(5.7, 7.34, -1.553)
 rotation_degrees = Vector3(0, 0, 0)
-text = "SHOOT THE AMBER FRAME\nPORTALS OPEN ON THE PALE FACE"
+text = "SHOOT 01 ENTRY AND 01 RECEIVER\nTHEN ROUND THE ENTRY WALL"
 font_size = 64
 pixel_size = 0.0029
 outline_size = 0
