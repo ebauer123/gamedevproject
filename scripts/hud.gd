@@ -15,6 +15,8 @@ extends CanvasLayer
 @onready var victory_tokens: Label = $VictoryPanel/VBox/TokensResult
 @onready var victory_deaths: Label = $VictoryPanel/VBox/DeathsResult
 @onready var restart_button: Button = $VictoryPanel/VBox/RestartButton
+@onready var quit_button: Button = $VictoryPanel/VBox/QuitButton
+@onready var next_level_button: Button = $VictoryPanel/VBox/NextLevelButton
 
 @onready var pause_panel: PanelContainer = $PausePanel
 @onready var resume_button: Button = $PausePanel/VBox/ResumeButton
@@ -35,6 +37,7 @@ func _ready() -> void:
 	
 	if restart_button:
 		restart_button.pressed.connect(_on_restart_pressed)
+	quit_button.pressed.connect(_on_quit_pressed)
 	if resume_button:
 		resume_button.pressed.connect(_on_resume_pressed)
 	if pause_restart_button:
@@ -46,6 +49,7 @@ func _ready() -> void:
 		gm.checkpoint_reached.connect(_on_checkpoint_reached)
 		gm.coin_collected.connect(_on_coin_collected)
 		gm.game_completed.connect(_on_game_completed)
+		next_level_button.pressed.connect(gm.advance_level)
 		_update_labels.call_deferred(gm)
 
 func _process(_delta: float) -> void:
@@ -109,10 +113,12 @@ func _on_resume_pressed() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _on_restart_pressed() -> void:
-	get_tree().paused = false
 	var gm = get_node_or_null("/root/GameManager")
 	if gm:
 		gm.restart_game()
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()
 
 func _on_time_updated(seconds: float) -> void:
 	if not timer_label:
@@ -141,9 +147,15 @@ func _on_game_completed(final_time: float, coins: int, max_coins: int, deaths: i
 	if victory_deaths:
 		victory_deaths.text = "Falls: %d" % deaths
 	
-	if victory_panel:
-		victory_panel.visible = true
+	var gm = get_node_or_null("/root/GameManager")
+	next_level_button.visible = gm != null and not gm.next_level_path().is_empty()
+	victory_panel.show()
+	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if next_level_button.visible:
+		next_level_button.grab_focus()
+	else:
+		restart_button.grab_focus()
 
 func _update_labels(gm: Node) -> void:
 	_on_time_updated(gm.elapsed_time)

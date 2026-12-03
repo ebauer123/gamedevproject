@@ -1,0 +1,241 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://art/rooftop_art.tscn" id="4_art"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="5_check"]
+[ext_resource type="PackedScene" path="res://scenes/collectible.tscn" id="6_bag"]
+[ext_resource type="PackedScene" path="res://scenes/finish_goal.tscn" id="7_exit"]
+[ext_resource type="PackedScene" path="res://scenes/rooftop_bulkhead.tscn" id="8_portal"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.24, 0.58, 0.95, 1)
+sky_horizon_color = Color(0.82, 0.88, 0.96, 1)
+ground_bottom_color = Color(0.12, 0.14, 0.18, 1)
+ground_horizon_color = Color(0.72, 0.78, 0.86, 1)
+sun_angle_max = 28.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+
+[sub_resource type="StandardMaterial3D" id="White"]
+albedo_color = Color(0.90, 0.93, 0.95, 1)
+roughness = 0.66
+
+[sub_resource type="StandardMaterial3D" id="Graphite"]
+albedo_color = Color(0.14, 0.19, 0.23, 1)
+roughness = 0.58
+
+[sub_resource type="StandardMaterial3D" id="RouteCyan"]
+albedo_color = Color(0.21, 0.68, 0.76, 1)
+emission_enabled = true
+emission = Color(0.12, 0.59, 0.68, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="BoxShape3D" id="Shape_LaunchRoof"]
+size = Vector3(16, 20, 20)
+
+[sub_resource type="BoxMesh" id="Mesh_LaunchRoof"]
+size = Vector3(16, 20, 20)
+
+[sub_resource type="BoxShape3D" id="Shape_ClimbStep"]
+size = Vector3(8.6, 1.1, 2)
+
+[sub_resource type="BoxMesh" id="Mesh_ClimbStep"]
+size = Vector3(8.6, 1.1, 2)
+
+[sub_resource type="BoxShape3D" id="Shape_PortalDeck"]
+size = Vector3(11, 2.2, 10)
+
+[sub_resource type="BoxMesh" id="Mesh_PortalDeck"]
+size = Vector3(11, 2.2, 10)
+
+[sub_resource type="BoxMesh" id="Mesh_ClimbEdge"]
+size = Vector3(8, 0.02, 0.14)
+
+[sub_resource type="BoxShape3D" id="Shape_ReceiverRoof"]
+size = Vector3(16, 24, 22)
+
+[sub_resource type="BoxMesh" id="Mesh_ReceiverRoof"]
+size = Vector3(16, 24, 22)
+
+[sub_resource type="BoxShape3D" id="Shape_FinishRoof"]
+size = Vector3(14, 23, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_FinishRoof"]
+size = Vector3(14, 23, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_Guide"]
+size = Vector3(0.12, 0.02, 5.8)
+
+[sub_resource type="BoxMesh" id="Mesh_GuideShort"]
+size = Vector3(2.7, 0.02, 0.1)
+
+[sub_resource type="BoxShape3D" id="Shape_SignBoard"]
+size = Vector3(3.8, 2.4, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_SignBoard"]
+size = Vector3(3.8, 2.4, 0.15)
+
+[node name="UpperRelay" type="Node3D"]
+script = ExtResource("1_level")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-49, -54, 0)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.05, 9)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="RooftopArt" parent="." instance=ExtResource("4_art")]
+
+[node name="Rooftop1" type="StaticBody3D" parent="."]
+position = Vector3(0, -10, 2)
+
+[node name="Collision" type="CollisionShape3D" parent="Rooftop1"]
+shape = SubResource("Shape_LaunchRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="Rooftop1"]
+mesh = SubResource("Mesh_LaunchRoof")
+surface_material_override/0 = SubResource("White")
+
+[node name="ClimbStep" type="StaticBody3D" parent="."]
+position = Vector3(2, 0.55, 3.5)
+
+[node name="Collision" type="CollisionShape3D" parent="ClimbStep"]
+shape = SubResource("Shape_ClimbStep")
+
+[node name="Mesh" type="MeshInstance3D" parent="ClimbStep"]
+mesh = SubResource("Mesh_ClimbStep")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="StepMark" type="MeshInstance3D" parent="ClimbStep"]
+position = Vector3(0, 0.561, 0.85)
+cast_shadow = 0
+mesh = SubResource("Mesh_ClimbEdge")
+surface_material_override/0 = SubResource("RouteCyan")
+
+[node name="PortalDeck" type="StaticBody3D" parent="."]
+position = Vector3(2, 1.1, -2.5)
+
+[node name="Collision" type="CollisionShape3D" parent="PortalDeck"]
+shape = SubResource("Shape_PortalDeck")
+
+[node name="Mesh" type="MeshInstance3D" parent="PortalDeck"]
+mesh = SubResource("Mesh_PortalDeck")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="DeckMark" type="MeshInstance3D" parent="PortalDeck"]
+position = Vector3(0, 1.111, 4.85)
+cast_shadow = 0
+mesh = SubResource("Mesh_ClimbEdge")
+surface_material_override/0 = SubResource("RouteCyan")
+
+[node name="Rooftop2" type="StaticBody3D" parent="."]
+position = Vector3(0, -10.6, -36)
+
+[node name="Collision" type="CollisionShape3D" parent="Rooftop2"]
+shape = SubResource("Shape_ReceiverRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="Rooftop2"]
+mesh = SubResource("Mesh_ReceiverRoof")
+surface_material_override/0 = SubResource("White")
+
+[node name="SummitRooftop" type="StaticBody3D" parent="."]
+position = Vector3(2, -10.1, -58)
+
+[node name="Collision" type="CollisionShape3D" parent="SummitRooftop"]
+shape = SubResource("Shape_FinishRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="SummitRooftop"]
+mesh = SubResource("Mesh_FinishRoof")
+surface_material_override/0 = SubResource("White")
+
+[node name="LaunchPortalWall" parent="." instance=ExtResource("8_portal")]
+position = Vector3(4, 2.2, -4.5)
+
+[node name="ReceiverPortalWall" parent="." instance=ExtResource("8_portal")]
+position = Vector3(0, 1.4, -34)
+
+[node name="LaunchPortalSign" type="Label3D" parent="."]
+position = Vector3(4, 5.66, -2.77)
+text = "PORTAL WALL"
+font_size = 56
+pixel_size = 0.006
+modulate = Color(0.1, 0.15, 0.20, 1)
+outline_size = 0
+
+[node name="ReceiverPortalSign" type="Label3D" parent="."]
+position = Vector3(0, 4.86, -32.27)
+text = "RECEIVER"
+font_size = 56
+pixel_size = 0.009
+modulate = Color(0.1, 0.15, 0.20, 1)
+outline_size = 0
+
+[node name="RouteSignBoard" type="StaticBody3D" parent="."]
+position = Vector3(-4.42, 1.2, 3.1)
+
+[node name="Collision" type="CollisionShape3D" parent="RouteSignBoard"]
+shape = SubResource("Shape_SignBoard")
+
+[node name="Mesh" type="MeshInstance3D" parent="RouteSignBoard"]
+mesh = SubResource("Mesh_SignBoard")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="RouteSign" type="Label3D" parent="."]
+position = Vector3(-4.42, 1.67, 3.19)
+text = "UPPER RELAY"
+font_size = 56
+pixel_size = 0.0054
+modulate = Color(0.91, 0.98, 1, 1)
+outline_size = 6
+
+[node name="RouteSignHint" type="Label3D" parent="."]
+position = Vector3(-4.42, 1.17, 3.19)
+text = "CLIMB TO THE PORTAL DECK"
+font_size = 56
+pixel_size = 0.0038
+modulate = Color(0.91, 0.98, 1, 1)
+outline_size = 6
+
+[node name="RouteNearRail" type="MeshInstance3D" parent="."]
+position = Vector3(3.98, 1.411, -31.3)
+cast_shadow = 0
+mesh = SubResource("Mesh_Guide")
+surface_material_override/0 = SubResource("RouteCyan")
+
+[node name="RouteFarRail" type="MeshInstance3D" parent="."]
+position = Vector3(3.98, 1.411, -41)
+cast_shadow = 0
+mesh = SubResource("Mesh_Guide")
+surface_material_override/0 = SubResource("RouteCyan")
+
+[node name="RouteGapMark" type="MeshInstance3D" parent="."]
+position = Vector3(4, 1.412, -46.7)
+cast_shadow = 0
+mesh = SubResource("Mesh_GuideShort")
+surface_material_override/0 = SubResource("RouteCyan")
+
+[node name="Checkpoint1" parent="." instance=ExtResource("5_check")]
+position = Vector3(4.3, 1.4, -37.3)
+
+[node name="BagReceiver" parent="." instance=ExtResource("6_bag")]
+position = Vector3(-4.5, 2.32, -40.1)
+
+[node name="BagExtraction" parent="." instance=ExtResource("6_bag")]
+position = Vector3(4, 2.32, -57)
+
+[node name="ExtractionDoor" parent="." instance=ExtResource("7_exit")]
+position = Vector3(4, 1.4, -61.5)
