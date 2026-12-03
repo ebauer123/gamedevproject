@@ -33,6 +33,12 @@ entire frame (1.8 m wide by 2.73 m high) and keep the space in front of each
 opening clear for the player. Portals carry the runner's exit speed into the air,
 so place the destination wall facing the intended landing.
 
+The amber-framed `scenes/directional_portal_wall.tscn` uses one fixed opening.
+Shoot anywhere on the wall, including the frame, back, or sides. The opening
+appears on the pale face marked **Portal Side**. Rotate the whole wall to aim
+that face at a clear landing. **Bearing Run**, after Portal Tutorial, teaches
+back-face placement and a sideways rooftop transfer.
+
 ### Runner animation sources
 
 Quaternius's first library provides idle, walk, jog, sprint and roll. The second

@@ -61,14 +61,20 @@ func cast(color: Portal.EndColor = Portal.EndColor.CYAN) -> bool:
 	if hit.is_empty():
 		return false
 
+	var distance := origin.distance_to(hit.position)
+	var surface := hit.collider as Node
+	var wall := surface as DirectionalPortalWall
+	if wall != null:
+		hit.position = wall.opening.global_position
+		hit.normal = wall.opening.global_basis.z.normalized()
+
 	var point: Vector3 = hit.position
 	var normal: Vector3 = hit.normal
-	var surface := hit.collider as Node
 	var other := magenta_portal if color == Portal.EndColor.CYAN else cyan_portal
-	if origin.distance_to(point) < min_cast_distance \
+	if distance < min_cast_distance \
 			or absf(normal.y) > max_surface_slope \
 			or surface == null or not surface.is_in_group(SURFACE_GROUP) \
-			or not _surface_fits(hit) \
+			or not _surface_fits(hit, wall != null) \
 			or _overlaps_portal(point, normal, other):
 		_play_sound(0.55, -7.0)
 		_cooldown_left = cast_cooldown
@@ -83,23 +89,24 @@ func cast(color: Portal.EndColor = Portal.EndColor.CYAN) -> bool:
 	return true
 
 
-func _ray(origin: Vector3, destination: Vector3) -> Dictionary:
+func _ray(origin: Vector3, destination: Vector3, hit_from_inside := false) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(origin, destination, 1, [player.get_rid()])
+	query.hit_from_inside = hit_from_inside
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
-## The corners and edge centres must all be backed by the same flat wall.
-func _surface_fits(hit: Dictionary) -> bool:
+## The frame must fit the wall, including the center when the aim can come from behind.
+func _surface_fits(hit: Dictionary, check_cover: bool) -> bool:
 	var point: Vector3 = hit.position
 	var normal: Vector3 = hit.normal
 	var frame := Basis.looking_at(-normal, Vector3.UP)
 	for side: float in [-1.0, 0.0, 1.0]:
 		for rise: float in [-1.0, 0.0, 1.0]:
-			if side == 0.0 and rise == 0.0:
+			if not check_cover and side == 0.0 and rise == 0.0:
 				continue
 			var sample := point + frame.x * (side * Portal.FIT_HALF_WIDTH) \
 				+ frame.y * (rise * Portal.FIT_HALF_HEIGHT)
-			var probe := _ray(sample + normal * 0.4, sample - normal * 0.6)
+			var probe := _ray(sample + normal * 0.4, sample - normal * 0.6, check_cover)
 			if probe.is_empty() or probe.rid != hit.rid:
 				return false
 			if absf(((probe.position as Vector3) - point).dot(normal)) > fit_plane_tolerance \
