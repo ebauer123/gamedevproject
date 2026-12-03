@@ -19,8 +19,6 @@ config/icon="res://art/ui/vector_icon.png"
 
 SoundManager="*res://scripts/sound_manager.gd"
 GameManager="*res://scripts/game_manager.gd"
-MCPRuntimeServer="*res://addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd"
-_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]
 
@@ -30,10 +28,6 @@ window/stretch/aspect="expand"
 [dotnet]
 
 project/assembly_name="Mirror-s Edge Rooftop Parkour"
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/godot_mcp_toolkit/plugin.cfg")
 
 [input]
 
@@ -45,10 +39,6 @@ portal_shoot_magenta={
 "deadzone": 0.5,
 "events": [Object(InputEventMouseButton,"button_index":2)]
 }
-
-[mcp_toolkit]
-
-server/version="latest"
 
 [physics]
 
