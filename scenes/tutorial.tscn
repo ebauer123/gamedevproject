@@ -117,18 +117,6 @@ shape = SubResource("BoxShape3D_4t6hg")
 mesh = SubResource("BoxMesh_7vrqn")
 surface_material_override/0 = SubResource("StandardMaterial3D_bhfnd")
 
-[node name="Label3D" type="Label3D" parent="Rooftop1" unique_id=1607163268]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 12, 0)
-text = "W: forward
-A: left
-S: backword
-D: right"
-
-[node name="Label3D2" type="Label3D" parent="Rooftop1" unique_id=960035026]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 12, -5)
-text = "Space: jump
-"
-
 [node name="Rooftop2" type="StaticBody3D" parent="." unique_id=1572519809]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, -20)
 
@@ -138,11 +126,6 @@ shape = SubResource("BoxShape3D_4t6hg")
 [node name="Mesh" type="MeshInstance3D" parent="Rooftop2" unique_id=1387254576]
 mesh = SubResource("BoxMesh_7vrqn")
 surface_material_override/0 = SubResource("StandardMaterial3D_bhfnd")
-
-[node name="Label3D" type="Label3D" parent="Rooftop2" unique_id=592705285]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 12, 0)
-text = "Space: jump
-Space on wall: climb"
 
 [node name="UpperDeck2" type="StaticBody3D" parent="." unique_id=1437401082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8.8, -34)
@@ -154,10 +137,6 @@ shape = SubResource("BoxShape3D_5mrt3")
 mesh = SubResource("BoxMesh_rwowx")
 surface_material_override/0 = SubResource("StandardMaterial3D_hu44a")
 
-[node name="Label3D" type="Label3D" parent="UpperDeck2" unique_id=1313479730]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 13, 0)
-text = "Ctrl/C in the air: rolling to keep your speed"
-
 [node name="Rooftop3" type="StaticBody3D" parent="." unique_id=2046096188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, -48.055946)
 
@@ -168,14 +147,6 @@ shape = SubResource("BoxShape3D_4t6hg")
 mesh = SubResource("BoxMesh_7vrqn")
 surface_material_override/0 = SubResource("StandardMaterial3D_bhfnd")
 
-[node name="Label3D" type="Label3D" parent="Rooftop3" unique_id=625044794]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 12, 0)
-text = "Checkpoint: reset your spawnpoint to here when you fall."
-
-[node name="Label3D2" type="Label3D" parent="Rooftop3" unique_id=296709365]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 12, -8)
-text = "You can slide on the wall by jumping on it."
-
 [node name="Rooftop4" type="StaticBody3D" parent="." unique_id=1163535349]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, -78.05594)
 
@@ -185,14 +156,6 @@ shape = SubResource("BoxShape3D_4t6hg")
 [node name="Mesh" type="MeshInstance3D" parent="Rooftop4" unique_id=2082842035]
 mesh = SubResource("BoxMesh_7vrqn")
 surface_material_override/0 = SubResource("StandardMaterial3D_bhfnd")
-
-[node name="Label3D" type="Label3D" parent="Rooftop4" unique_id=1742873160]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 12, 1)
-text = "Crtl/C: Slide"
-
-[node name="Label3D2" type="Label3D" parent="Rooftop4" unique_id=1031338366]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 12, -9)
-text = "Air conditioner: boost you!"
 
 [node name="VentDuctSlide1" parent="." unique_id=2023467130 instance=ExtResource("8_4t6hg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -78)
@@ -216,10 +179,6 @@ shape = SubResource("BoxShape3D_4t6hg")
 mesh = SubResource("BoxMesh_7vrqn")
 surface_material_override/0 = SubResource("StandardMaterial3D_bhfnd")
 
-[node name="Label3D" type="Label3D" parent="Rooftop5" unique_id=1336834576]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 12, -12)
-text = "Collect the bags for more scores!"
-
 [node name="BalancePipe1" parent="." unique_id=810722067 instance=ExtResource("9_7vrqn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -118)
 
@@ -232,10 +191,6 @@ shape = SubResource("BoxShape3D_4t6hg")
 [node name="Mesh" type="MeshInstance3D" parent="Rooftop6" unique_id=708292106]
 mesh = SubResource("BoxMesh_7vrqn")
 surface_material_override/0 = SubResource("StandardMaterial3D_bhfnd")
-
-[node name="Label3D" type="Label3D" parent="Rooftop6" unique_id=1515288398]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 12, 0)
-text = "Extraction Door: your goal, congradulations!"
 
 [node name="Bag1" parent="." unique_id=1664919121 instance=ExtResource("10_bhfnd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, -118)
