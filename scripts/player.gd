@@ -54,6 +54,7 @@ var wall_jump_surface := RID()
 var wall_jump_normal := Vector3.ZERO
 var wall_jump_contact_plane := Plane()
 var wall_jump_timer := 0.0
+var wall_kick_available := false
 var wall_kick_view_offset := 0.0
 var wall_kick_turn_remaining := 0.0
 var wall_boost_timer := 0.0
@@ -150,12 +151,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _look(relative: Vector2) -> void:
 	var look_yaw := -relative.x * mouse_sensitivity
+	var pitch := clampf(head.rotation.x - relative.y * mouse_sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
 	if current_state == State.WALLRUN_HORIZONTAL:
-		var outward_yaw := (head.rotation.y + look_yaw) * wallrun_side
-		head.rotation.y = clampf(outward_yaw, 0.0, WALLRUN_OUTWARD_LOOK_LIMIT) * wallrun_side
+		var outward_yaw := clampf((head.rotation.y + look_yaw) * wallrun_side, 0.0, WALLRUN_OUTWARD_LOOK_LIMIT)
+		head.rotation.y = outward_yaw * wallrun_side
+		var normal := wallrun_contact_plane.normal
+		if not is_zero_approx(normal.y):
+			# On a leaning wall, pitch can aim back into the plane even with outward yaw.
+			var outward_component := normal.slide(Vector3.UP).length() * sin(outward_yaw)
+			var pitch_limit := atan2(outward_component, absf(normal.y))
+			pitch = maxf(pitch, -pitch_limit) if normal.y > 0.0 else minf(pitch, pitch_limit)
 	else:
 		rotate_y(look_yaw)
-	head.rotation.x = clampf(head.rotation.x - relative.y * mouse_sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
+	head.rotation.x = pitch
 
 
 func _physics_process(delta: float) -> void:
@@ -283,10 +291,11 @@ func _try_air_traversal() -> bool:
 
 	if wall_jump_surface.is_valid() and not _has_wall_contact(wall_jump_surface, wall_jump_normal):
 		wall_jump_surface = RID()
+		wall_kick_available = false
 
 	var side_wall := _find_side_wall()
 	if jump_buffer_timer > 0.0:
-		if wall_jump_surface.is_valid():
+		if wall_kick_available:
 			_wall_turn_kick()
 			return true
 		if side_wall and velocity.dot(side_wall.get_collision_normal()) < -0.1:
@@ -375,7 +384,7 @@ func _end_wallrun() -> void:
 
 
 func _state_wall_jump(delta: float) -> void:
-	if jump_buffer_timer > 0.0 and _has_wall_contact(wall_jump_surface, wall_jump_normal):
+	if jump_buffer_timer > 0.0 and wall_kick_available and _has_wall_contact(wall_jump_surface, wall_jump_normal):
 		_wall_turn_kick()
 		return
 
@@ -544,12 +553,16 @@ func _try_wall_jump() -> bool:
 	ray_wall_front.force_raycast_update()
 	if not ray_wall_front.is_colliding():
 		return false
+	var surface := ray_wall_front.get_collider_rid()
+	if surface == wall_jump_surface:
+		return false
 	var normal := ray_wall_front.get_collision_normal()
 	if absf(normal.y) >= 0.25:
 		return false
 
 	current_state = State.WALL_JUMP
-	wall_jump_surface = ray_wall_front.get_collider_rid()
+	wall_jump_surface = surface
+	wall_kick_available = true
 	wall_jump_contact_plane = Plane(normal, ray_wall_front.get_collision_point())
 	wall_jump_normal = normal.slide(Vector3.UP).normalized()
 	wall_jump_timer = WALL_JUMP_DURATION
@@ -564,6 +577,7 @@ func _try_wall_jump() -> bool:
 
 func _wall_turn_kick() -> void:
 	jump_buffer_timer = 0.0
+	wall_kick_available = false
 	wallrun_surface = wall_jump_surface
 	current_state = State.AIR
 	var view_yaw := global_rotation.y + head.rotation.y
@@ -634,6 +648,7 @@ func _try_auto_vault(max_height: float) -> bool:
 func _handle_landing() -> void:
 	wallrun_surface = RID()
 	wall_jump_surface = RID()
+	wall_kick_available = false
 	wall_boost_timer = 0.0
 	var impact = absf(previous_y_velocity)
 	var sm = get_node_or_null("/root/SoundManager")
@@ -813,6 +828,7 @@ func _reset_after_teleport() -> void:
 	step_distance_accum = 0.0
 	wallrun_surface = RID()
 	wall_jump_surface = RID()
+	wall_kick_available = false
 	wall_kick_turn_remaining = 0.0
 	wall_boost_timer = 0.0
 	camera.position = Vector3.ZERO
