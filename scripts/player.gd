@@ -60,7 +60,7 @@ var wall_kick_turn_remaining := 0.0
 var wall_boost_timer := 0.0
 var wall_boost_bonus := Vector3.ZERO
 
-const WALLRUN_OUTWARD_LOOK_LIMIT := deg_to_rad(110.0)
+const WALL_LOOK_LIMIT := deg_to_rad(110.0)
 const WALL_KICK_TURN_DURATION := 0.30
 const WALL_BOOST_DURATION := 0.2
 const WALL_BOOST_SPEED := 2.5
@@ -151,19 +151,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _look(relative: Vector2) -> void:
 	var look_yaw := -relative.x * mouse_sensitivity
-	var pitch := clampf(head.rotation.x - relative.y * mouse_sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
 	if current_state == State.WALLRUN_HORIZONTAL:
-		var outward_yaw := clampf((head.rotation.y + look_yaw) * wallrun_side, 0.0, WALLRUN_OUTWARD_LOOK_LIMIT)
-		head.rotation.y = outward_yaw * wallrun_side
-		var normal := wallrun_contact_plane.normal
-		if not is_zero_approx(normal.y):
-			# On a leaning wall, pitch can aim back into the plane even with outward yaw.
-			var outward_component := normal.slide(Vector3.UP).length() * sin(outward_yaw)
-			var pitch_limit := atan2(outward_component, absf(normal.y))
-			pitch = maxf(pitch, -pitch_limit) if normal.y > 0.0 else minf(pitch, pitch_limit)
+		# A backward entry can start outside the usual arc. Let the player turn
+		# back into it without pulling the camera away from their current view.
+		var minimum_yaw := minf(-WALL_LOOK_LIMIT, head.rotation.y)
+		var maximum_yaw := maxf(WALL_LOOK_LIMIT, head.rotation.y)
+		head.rotation.y = clampf(head.rotation.y + look_yaw, minimum_yaw, maximum_yaw)
 	else:
 		rotate_y(look_yaw)
-	head.rotation.x = pitch
+	head.rotation.x = clampf(head.rotation.x - relative.y * mouse_sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
 
 
 func _physics_process(delta: float) -> void:
@@ -498,12 +494,11 @@ func _start_wallrun(ray: RayCast3D, direction: Vector3) -> void:
 	wallrun_surface = ray.get_collider_rid()
 	wallrun_direction = direction
 	wallrun_speed = maxf(velocity.slide(Vector3.UP).length(), max_sprint_speed * 1.05)
+	var look_yaw := global_rotation.y + head.rotation.y
 	global_rotation.y = _facing_yaw(wallrun_direction)
 	wallrun_side = -1.0 if global_basis.x.dot(wallrun_normal) > 0.0 else 1.0
 	wall_kick_turn_remaining = 0.0
-	roll_view_recovering = false
-	head.rotation = Vector3.ZERO
-	camera.rotation = Vector3.ZERO
+	head.rotation.y = wrapf(look_yaw - global_rotation.y, -PI, PI)
 	step_distance_accum = 0.0
 	velocity.y = maxf(velocity.y, 1.5)
 	var sm := get_node_or_null("/root/SoundManager")

@@ -17,7 +17,7 @@ A grounded, physics-based first-person parkour game inspired by *Mirror's Edge*.
 | **Skill Roll** | Press <kbd>Ctrl</kbd> before high drop impact | Braces through a forward roll, absorbing impact and preserving sprint momentum. |
 | **Hard Landing** | Fail to roll from high drop | Impact slam and stumble immobilizes the runner for 0.65s and resets momentum. |
 | **Wall Jump** | Press <kbd>Space</kbd> against a wall while airborne | Rise once per wall contact. Press <kbd>Space</kbd> again to kick away as the camera turns. |
-| **Wallrun** | Jump alongside a vertical wall with momentum | The view faces down the wall on entry. Look outward to aim portals. |
+| **Wallrun** | Jump alongside a vertical wall with momentum | Run along the wall and look around with the mouse. |
 | **Wall-Boost** | Press <kbd>Space</kbd> during a wallrun or just before reaching a side wall | Launches in the direction you aim, with a brief speed boost and clearance from the wall. |
 | **Place portals** | Left click or <kbd>Q</kbd> for cyan, right click for purple | Place both on marked walls, then enter either opening to cross. |
 | **Restart Checkpoint** | <kbd>R</kbd> | Respawns instantly at the current rooftop checkpoint. |
