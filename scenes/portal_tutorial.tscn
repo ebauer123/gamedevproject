@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/wallrun_panel.tscn" id="7_chly4"]
 [ext_resource type="PackedScene" path="res://scenes/finish_goal.tscn" id="8_ul6h1"]
 [ext_resource type="PackedScene" path="res://scenes/balance_pipe.tscn" id="9_ynjdf"]
+[ext_resource type="Script" uid="uid://bnx50iwtgjwf1" path="res://scripts/level.gd" id="10_level"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_mdk26"]
 sky_top_color = Color(0.24, 0.58, 0.95, 1)
@@ -89,6 +90,7 @@ albedo_color = Color(0.92, 0.94, 0.96, 1)
 roughness = 0.65
 
 [node name="Portal_tutorial" type="Node3D" unique_id=979684241]
+script = ExtResource("10_level")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=208310341]
 environment = SubResource("Environment_t8d3c")

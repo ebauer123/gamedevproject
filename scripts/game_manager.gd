@@ -9,6 +9,11 @@ signal player_respawned(death_count: int)
 signal game_completed(final_time: float, coins: int, max_coins: int, deaths: int)
 signal time_updated(elapsed: float)
 
+const CAMPAIGN_LEVELS: Array[String] = [
+	"res://scenes/tutorial.tscn",
+	"res://scenes/portal_tutorial.tscn",
+]
+
 var player: Node3D = null
 var current_spawn_pos: Vector3 = Vector3(0.0, 2.0, 0.0)
 var current_spawn_rot_y: float = 0.0
@@ -71,5 +76,21 @@ func complete_game() -> void:
 	emit_signal("game_completed", elapsed_time, coins_collected, total_coins, deaths)
 
 func restart_game() -> void:
-	reset_state()
-	get_tree().reload_current_scene()
+	if get_tree().reload_current_scene() == OK:
+		get_tree().paused = false
+
+func next_level_path() -> String:
+	var current_level := get_tree().current_scene
+	if current_level == null:
+		return ""
+	var index := CAMPAIGN_LEVELS.find(current_level.scene_file_path)
+	if index < 0 or index + 1 >= CAMPAIGN_LEVELS.size():
+		return ""
+	return CAMPAIGN_LEVELS[index + 1]
+
+func advance_level() -> void:
+	if not is_completed:
+		return
+	var scene_path := next_level_path()
+	if not scene_path.is_empty() and get_tree().change_scene_to_file(scene_path) == OK:
+		get_tree().paused = false
