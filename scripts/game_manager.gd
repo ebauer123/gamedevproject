@@ -12,6 +12,8 @@ signal time_updated(elapsed: float)
 const CAMPAIGN_LEVELS: Array[String] = [
 	"res://scenes/tutorial.tscn",
 	"res://scenes/portal_tutorial.tscn",
+	"res://scenes/switchyard.tscn",
+	"res://scenes/skyline_relay.tscn",
 ]
 
 var player: Node3D = null
