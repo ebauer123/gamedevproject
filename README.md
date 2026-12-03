@@ -16,7 +16,7 @@ A grounded, physics-based first-person parkour game inspired by *Mirror's Edge*.
 | **Auto-vault** | Move toward a reachable ledge or low obstacle | Vaults automatically when the path and landing are clear. |
 | **Skill Roll** | Press <kbd>Ctrl</kbd> before high drop impact | Braces through a forward roll, absorbing impact and preserving sprint momentum. |
 | **Hard Landing** | Fail to roll from high drop | Impact slam and stumble immobilizes the runner for 0.65s and resets momentum. |
-| **Wall Jump** | Press <kbd>Space</kbd> against a wall while airborne | Rise once per wall contact. Press <kbd>Space</kbd> again to turn and kick away. |
+| **Wall Jump** | Press <kbd>Space</kbd> against a wall while airborne | Rise once per wall contact. Press <kbd>Space</kbd> again to kick away as the camera turns. |
 | **Wallrun** | Jump alongside a vertical wall with momentum | Run along the wall and look around with the mouse. |
 | **Wall-Boost** | Press <kbd>Space</kbd> during a wallrun or just before reaching a side wall | Launches in the direction you aim, with a brief speed boost and clearance from the wall. |
 | **Place portals** | Left click or <kbd>Q</kbd> for cyan, right click for purple | Place both on marked walls, then enter either opening to cross. |
@@ -32,6 +32,25 @@ The `scenes/rooftop_bulkhead.tscn` prefab already has it. Leave room for the
 entire frame (1.8 m wide by 2.73 m high) and keep the space in front of each
 opening clear for the player. Portals carry the runner's exit speed into the air,
 so place the destination wall facing the intended landing.
+
+### Runner animation sources
+
+Quaternius's first library provides idle, walk, jog, sprint and roll. The second
+provides the slide entry and loop. Both packs are CC0. The clips are baked onto
+Vector's skeleton with the runner's position controlled by gameplay.
+[Universal Animation Library](https://quaternius.itch.io/universal-animation-library),
+[Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2).
+
+To rebuild the resource, extract the GLBs from Quaternius's Standard archives
+and run the command below after importing the project in Godot.
+[Standard archive](https://opengameart.org/content/universal-animation-library),
+[Library 2 Standard archive](https://opengameart.org/content/universal-animation-library-2).
+
+```sh
+godot --headless --path . --script res://art/animations/retarget_quaternius.gd -- \
+  /path/to/AnimationLibrary_Godot_Standard.glb /path/to/UAL2_Standard.glb \
+  res://art/animations/quaternius_runner.res
+```
 
 ## 🔴 Runner Vision & Environmental Obstacles
 

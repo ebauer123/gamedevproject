@@ -39,6 +39,8 @@ const FIT_HALF_HEIGHT := 1.365
 
 
 var linked_portal: Portal
+var field_material: ShaderMaterial
+var field_link_active := false
 
 
 func _ready() -> void:
@@ -60,11 +62,13 @@ func build_visual() -> void:
 	if surface == null:
 		push_warning("Portal: no PortalSurface mesh found in the portal model")
 		return
-	var field := ShaderMaterial.new()
-	field.shader = FIELD_SHADER
-	field.set_shader_parameter("field_color", resolved_field_color())
-	field.set_shader_parameter("phase_offset", 1.25 if end_color == EndColor.MAGENTA else 0.0)
-	surface.material_override = field
+	field_material = ShaderMaterial.new()
+	field_material.shader = FIELD_SHADER
+	field_material.set_shader_parameter("field_color", resolved_field_color())
+	field_material.set_shader_parameter("phase_offset", 1.25 if end_color == EndColor.MAGENTA else 0.0)
+	field_link_active = is_instance_valid(linked_portal)
+	field_material.set_shader_parameter("link_active", field_link_active)
+	surface.material_override = field_material
 
 
 ## The tint actually handed to the shader: the explicit override, else the art
@@ -118,7 +122,11 @@ static func travel_yaw(entry_normal: Vector3, exit_normal: Vector3) -> float:
 
 
 func _physics_process(_delta: float) -> void:
-	if not is_instance_valid(linked_portal):
+	var connected := is_instance_valid(linked_portal)
+	if field_material and field_link_active != connected:
+		field_link_active = connected
+		field_material.set_shader_parameter("link_active", connected)
+	if not connected:
 		return
 	# Keep checking overlaps so a runner can turn into the portal after coming
 	# alongside it. This runs before the player can hit the supporting wall.
