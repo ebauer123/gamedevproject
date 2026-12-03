@@ -3,88 +3,88 @@ extends SceneTree
 
 const TURN := Basis(Vector3.UP, PI)
 const LOCOMOTION_CLIPS := {
-	&"idle": &"Idle_Loop", &"walk": &"Walk_Loop", &"run": &"Jog_Fwd_Loop",
-	&"sprint": &"Sprint_Loop", &"roll": &"Roll",
+    &"idle": &"Idle_Loop", &"walk": &"Walk_Loop", &"run": &"Jog_Fwd_Loop",
+    &"sprint": &"Sprint_Loop", &"roll": &"Roll",
 }
 const SLIDE_CLIPS := {&"slide": &"Slide_Start", &"slide_loop": &"Slide_Loop"}
 
 func _initialize() -> void:
-	run.call_deferred()
+    run.call_deferred()
 
 func read_glb(path: String) -> Node3D:
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	if doc.append_from_file(path, state) != OK:
-		return null
-	return doc.generate_scene(state) as Node3D
+    var doc := GLTFDocument.new()
+    var state := GLTFState.new()
+    if doc.append_from_file(path, state) != OK:
+        return null
+    return doc.generate_scene(state) as Node3D
 
 func rig_of(model: Node3D) -> Skeleton3D:
-	return model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+    return model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 
 func player_of(model: Node3D) -> AnimationPlayer:
-	return model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+    return model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 
 func source_map(pack: int) -> Dictionary:
-	var mapping := {}
-	var first := pack == 1
-	mapping["Hips"] = "DEF-hips" if first else "pelvis"
-	mapping["Spine"] = "DEF-spine.001" if first else "spine_01"
-	mapping["Chest"] = "DEF-spine.003" if first else "spine_03"
-	mapping["Neck"] = "DEF-neck" if first else "neck_01"
-	mapping["Head"] = "DEF-head" if first else "Head"
-	var limbs := {
-		"Collar": ["shoulder", "clavicle"], "UpperArm": ["upper_arm", "upperarm"],
-		"Forearm": ["forearm", "lowerarm"], "Hand": ["hand", "hand"],
-		"Thigh": ["thigh", "thigh"], "Shin": ["shin", "calf"],
-		"Foot": ["foot", "foot"], "Toes": ["toe", "ball"],
-	}
-	var fingers := {"Index": "index", "Middle": "middle", "Ring": "ring", "Little": "pinky", "Thumb": "thumb"}
-	for side: String in ["L", "R"]:
-		for name: String in limbs:
-			mapping[name + "." + side] = "DEF-%s.%s" % [limbs[name][0], side] if first \
-				else "%s_%s" % [limbs[name][1], side.to_lower()]
-		for name: String in fingers:
-			for digit in [1, 2, 3]:
-				var prefix := "DEF-" if name == "Thumb" else "DEF-f_"
-				mapping["%s%d.%s" % [name, digit, side]] = "%s%s.%02d.%s" % [prefix, fingers[name], digit, side] if first \
-					else "%s_%02d_%s" % [fingers[name], digit, side.to_lower()]
-	return mapping
+    var mapping := {}
+    var first := pack == 1
+    mapping["Hips"] = "DEF-hips" if first else "pelvis"
+    mapping["Spine"] = "DEF-spine.001" if first else "spine_01"
+    mapping["Chest"] = "DEF-spine.003" if first else "spine_03"
+    mapping["Neck"] = "DEF-neck" if first else "neck_01"
+    mapping["Head"] = "DEF-head" if first else "Head"
+    var limbs := {
+        "Collar": ["shoulder", "clavicle"], "UpperArm": ["upper_arm", "upperarm"],
+        "Forearm": ["forearm", "lowerarm"], "Hand": ["hand", "hand"],
+        "Thigh": ["thigh", "thigh"], "Shin": ["shin", "calf"],
+        "Foot": ["foot", "foot"], "Toes": ["toe", "ball"],
+    }
+    var fingers := {"Index": "index", "Middle": "middle", "Ring": "ring", "Little": "pinky", "Thumb": "thumb"}
+    for side: String in ["L", "R"]:
+        for name: String in limbs:
+            mapping[name + "." + side] = "DEF-%s.%s" % [limbs[name][0], side] if first \
+                else "%s_%s" % [limbs[name][1], side.to_lower()]
+        for name: String in fingers:
+            for digit in [1, 2, 3]:
+                var prefix := "DEF-" if name == "Thumb" else "DEF-f_"
+                mapping["%s%d.%s" % [name, digit, side]] = "%s%s.%02d.%s" % [prefix, fingers[name], digit, side] if first \
+                    else "%s_%02d_%s" % [fingers[name], digit, side.to_lower()]
+    return mapping
 
 func segment_child(name: String) -> String:
-	var part := name.get_slice(".", 0)
-	var side := name.get_slice(".", 1)
-	var segments := {
-		"UpperArm": "Forearm", "Forearm": "Hand", "Hand": "Middle1",
-		"Thigh": "Shin", "Shin": "Foot", "Foot": "Toes",
-	}
-	if segments.has(part):
-		return segments[part] + "." + side
-	if part.length() > 1 and part[-1] in ["1", "2"]:
-		return "%s%d.%s" % [part.left(-1), int(part[-1]) + 1, side]
-	return ""
+    var part := name.get_slice(".", 0)
+    var side := name.get_slice(".", 1)
+    var segments := {
+        "UpperArm": "Forearm", "Forearm": "Hand", "Hand": "Middle1",
+        "Thigh": "Shin", "Shin": "Foot", "Foot": "Toes",
+    }
+    if segments.has(part):
+        return segments[part] + "." + side
+    if part.length() > 1 and part[-1] in ["1", "2"]:
+        return "%s%d.%s" % [part.left(-1), int(part[-1]) + 1, side]
+    return ""
 
 func baked_clip(source: Skeleton3D, source_player: AnimationPlayer, target: Skeleton3D, rig_path: NodePath,
-		map: Dictionary, clip: StringName, seconds: float, clip_loop: bool) -> Animation:
-	var animation := Animation.new()
-	animation.resource_name = clip
-	animation.length = seconds
-	animation.loop_mode = Animation.LOOP_LINEAR if clip_loop else Animation.LOOP_NONE
-	var joint_count := target.get_bone_count()
-	var source_joints: Array[int] = []
-	var offsets: Array[Basis] = []
-	var tracks: Array[int] = []
-	for joint in joint_count:
-		var name := String(target.get_bone_name(joint))
-		var source_joint := source.find_bone(map[name]) if map.has(name) else -1
-		source_joints.append(source_joint)
-		var track := animation.add_track(Animation.TYPE_ROTATION_3D)
-		animation.track_set_path(track, NodePath("%s:%s" % [rig_path, name]))
-		tracks.append(track)
-		var base := target.get_bone_global_rest(joint).basis.orthonormalized()
-		if source_joint == -1:
-			offsets.append(base)
-			continue
-		# Align the reference limb segments before transferring the source's animated joint rotations.
+        map: Dictionary, clip: StringName, seconds: float, clip_loop: bool) -> Animation:
+    var animation := Animation.new()
+    animation.resource_name = clip
+    animation.length = seconds
+    animation.loop_mode = Animation.LOOP_LINEAR if clip_loop else Animation.LOOP_NONE
+    var joint_count := target.get_bone_count()
+    var source_joints: Array[int] = []
+    var offsets: Array[Basis] = []
+    var tracks: Array[int] = []
+    for joint in joint_count:
+        var name := String(target.get_bone_name(joint))
+        var source_joint := source.find_bone(map[name]) if map.has(name) else -1
+        source_joints.append(source_joint)
+        var track := animation.add_track(Animation.TYPE_ROTATION_3D)
+        animation.track_set_path(track, NodePath("%s:%s" % [rig_path, name]))
+        tracks.append(track)
+        var base := target.get_bone_global_rest(joint).basis.orthonormalized()
+        if source_joint == -1:
+            offsets.append(base)
+            continue
+        # Align the reference limb segments before transferring the source's animated joint rotations.
         var source_rest := source.get_bone_global_rest(source_joint)
         var child_name := segment_child(name)
         if map.has(child_name):
