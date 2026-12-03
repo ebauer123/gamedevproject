@@ -54,10 +54,13 @@ var wall_jump_surface := RID()
 var wall_jump_normal := Vector3.ZERO
 var wall_jump_contact_plane := Plane()
 var wall_jump_timer := 0.0
+var wall_kick_view_offset := 0.0
+var wall_kick_turn_remaining := 0.0
 var wall_boost_timer := 0.0
 var wall_boost_bonus := Vector3.ZERO
 
-const WALL_LOOK_LIMIT := deg_to_rad(110.0)
+const WALLRUN_OUTWARD_LOOK_LIMIT := deg_to_rad(110.0)
+const WALL_KICK_TURN_DURATION := 0.30
 const WALL_BOOST_DURATION := 0.2
 const WALL_BOOST_SPEED := 2.5
 const WALL_JUMP_DURATION := 0.45
@@ -148,11 +151,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _look(relative: Vector2) -> void:
 	var look_yaw := -relative.x * mouse_sensitivity
 	if current_state == State.WALLRUN_HORIZONTAL:
-		# A backward entry can start outside the usual arc. Let the player turn
-		# back into it without pulling the camera away from their current view.
-		var minimum_yaw := minf(-WALL_LOOK_LIMIT, head.rotation.y)
-		var maximum_yaw := maxf(WALL_LOOK_LIMIT, head.rotation.y)
-		head.rotation.y = clampf(head.rotation.y + look_yaw, minimum_yaw, maximum_yaw)
+		var outward_yaw := (head.rotation.y + look_yaw) * wallrun_side
+		head.rotation.y = clampf(outward_yaw, 0.0, WALLRUN_OUTWARD_LOOK_LIMIT) * wallrun_side
 	else:
 		rotate_y(look_yaw)
 	head.rotation.x = clampf(head.rotation.x - relative.y * mouse_sensitivity, -MAX_LOOK_PITCH, MAX_LOOK_PITCH)
@@ -489,10 +489,12 @@ func _start_wallrun(ray: RayCast3D, direction: Vector3) -> void:
 	wallrun_surface = ray.get_collider_rid()
 	wallrun_direction = direction
 	wallrun_speed = maxf(velocity.slide(Vector3.UP).length(), max_sprint_speed * 1.05)
-	var look_yaw := global_rotation.y
 	global_rotation.y = _facing_yaw(wallrun_direction)
 	wallrun_side = -1.0 if global_basis.x.dot(wallrun_normal) > 0.0 else 1.0
-	head.rotation.y = wrapf(look_yaw - global_rotation.y, -PI, PI)
+	wall_kick_turn_remaining = 0.0
+	roll_view_recovering = false
+	head.rotation = Vector3.ZERO
+	camera.rotation = Vector3.ZERO
 	step_distance_accum = 0.0
 	velocity.y = maxf(velocity.y, 1.5)
 	var sm := get_node_or_null("/root/SoundManager")
@@ -564,7 +566,12 @@ func _wall_turn_kick() -> void:
 	jump_buffer_timer = 0.0
 	wallrun_surface = wall_jump_surface
 	current_state = State.AIR
+	var view_yaw := global_rotation.y + head.rotation.y
 	global_rotation.y = _facing_yaw(wall_jump_normal)
+	# Launch immediately, keeping the visible yaw continuous as the head catches up.
+	wall_kick_view_offset = wrapf(view_yaw - global_rotation.y, -PI, PI)
+	head.rotation.y = wall_kick_view_offset
+	wall_kick_turn_remaining = WALL_KICK_TURN_DURATION
 	velocity = wall_jump_normal * 6.0 + Vector3.UP * 5.5
 	var sm := get_node_or_null("/root/SoundManager")
 	if sm:
@@ -684,6 +691,11 @@ func _set_crouch_height(crouching: bool) -> void:
 
 
 func _update_camera(delta: float) -> void:
+	if wall_kick_turn_remaining > 0.0:
+		wall_kick_turn_remaining = maxf(0.0, wall_kick_turn_remaining - delta)
+		var offset_weight := smoothstep(0.0, WALL_KICK_TURN_DURATION, wall_kick_turn_remaining)
+		head.rotation.y = wall_kick_view_offset * offset_weight
+
 	if current_state == State.ROLLING and has_node("RunnerVisuals"):
 		var phase := clampf(roll_timer / roll_duration, 0.0, 1.0)
 		var visuals := get_node("RunnerVisuals")
@@ -801,6 +813,7 @@ func _reset_after_teleport() -> void:
 	step_distance_accum = 0.0
 	wallrun_surface = RID()
 	wall_jump_surface = RID()
+	wall_kick_turn_remaining = 0.0
 	wall_boost_timer = 0.0
 	camera.position = Vector3.ZERO
 	camera.rotation = Vector3.ZERO
