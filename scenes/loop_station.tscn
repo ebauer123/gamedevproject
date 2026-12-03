@@ -1,0 +1,1372 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://art/rooftop_art.tscn" id="art"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="checkpoint"]
+[ext_resource type="PackedScene" path="res://scenes/collectible.tscn" id="bag"]
+[ext_resource type="PackedScene" path="res://scenes/finish_goal.tscn" id="exit"]
+[ext_resource type="Script" path="res://scripts/route_gate.gd" id="gate"]
+[ext_resource type="PackedScene" path="res://scenes/ac_unit.tscn" id="ac"]
+[ext_resource type="PackedScene" path="res://scenes/vent_duct.tscn" id="duct"]
+[ext_resource type="PackedScene" path="res://scenes/wallrun_panel.tscn" id="wallrun"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.24, 0.58, 0.95, 1)
+sky_horizon_color = Color(0.82, 0.88, 0.96, 1)
+ground_bottom_color = Color(0.12, 0.14, 0.18, 1)
+ground_horizon_color = Color(0.72, 0.78, 0.86, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Air"]
+background_mode = 2
+sky = SubResource("Sky")
+
+[sub_resource type="StandardMaterial3D" id="Ceramic"]
+albedo_color = Color(0.90, 0.93, 0.95, 1)
+roughness = 0.63
+
+[sub_resource type="StandardMaterial3D" id="Graphite"]
+albedo_color = Color(0.13, 0.18, 0.23, 1)
+roughness = 0.60
+
+[sub_resource type="StandardMaterial3D" id="RouteLight"]
+albedo_color = Color(0.91, 0.62, 0.25, 1)
+emission_enabled = true
+emission = Color(0.91, 0.62, 0.25, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxShape3D" id="Shape_Rooftop1"]
+size = Vector3(18, 20, 55)
+
+[sub_resource type="BoxMesh" id="Mesh_Rooftop1"]
+size = Vector3(18, 20, 55)
+
+[sub_resource type="BoxShape3D" id="Shape_NorthRunway"]
+size = Vector3(16, 20, 49.5)
+
+[sub_resource type="BoxMesh" id="Mesh_NorthRunway"]
+size = Vector3(16, 20, 49.5)
+
+[sub_resource type="BoxShape3D" id="Shape_NorthCatwalk"]
+size = Vector3(3.4, 0.62, 18)
+
+[sub_resource type="BoxMesh" id="Mesh_NorthCatwalk"]
+size = Vector3(3.4, 0.62, 18)
+
+[sub_resource type="BoxShape3D" id="Shape_NorthLoadingRoof"]
+size = Vector3(16, 20, 35)
+
+[sub_resource type="BoxMesh" id="Mesh_NorthLoadingRoof"]
+size = Vector3(16, 20, 35)
+
+[sub_resource type="BoxShape3D" id="Shape_NorthSwitch"]
+size = Vector3(18, 20, 82.5)
+
+[sub_resource type="BoxMesh" id="Mesh_NorthSwitch"]
+size = Vector3(18, 20, 82.5)
+
+[sub_resource type="BoxShape3D" id="Shape_EastStartRoof"]
+size = Vector3(46, 20, 20)
+
+[sub_resource type="BoxMesh" id="Mesh_EastStartRoof"]
+size = Vector3(46, 20, 20)
+
+[sub_resource type="BoxShape3D" id="Shape_EastWorks"]
+size = Vector3(58.5, 20, 18)
+
+[sub_resource type="BoxMesh" id="Mesh_EastWorks"]
+size = Vector3(58.5, 20, 18)
+
+[sub_resource type="BoxShape3D" id="Shape_EastHighRoof"]
+size = Vector3(47.5, 20, 18)
+
+[sub_resource type="BoxMesh" id="Mesh_EastHighRoof"]
+size = Vector3(47.5, 20, 18)
+
+[sub_resource type="BoxShape3D" id="Shape_EastSwitch"]
+size = Vector3(38, 20, 20)
+
+[sub_resource type="BoxMesh" id="Mesh_EastSwitch"]
+size = Vector3(38, 20, 20)
+
+[sub_resource type="BoxShape3D" id="Shape_SouthHighRoof"]
+size = Vector3(18, 20, 66)
+
+[sub_resource type="BoxMesh" id="Mesh_SouthHighRoof"]
+size = Vector3(18, 20, 66)
+
+[sub_resource type="BoxShape3D" id="Shape_SouthWallApproach"]
+size = Vector3(18, 20, 45)
+
+[sub_resource type="BoxMesh" id="Mesh_SouthWallApproach"]
+size = Vector3(18, 20, 45)
+
+[sub_resource type="BoxShape3D" id="Shape_SouthWorks"]
+size = Vector3(18, 20, 40.5)
+
+[sub_resource type="BoxMesh" id="Mesh_SouthWorks"]
+size = Vector3(18, 20, 40.5)
+
+[sub_resource type="BoxShape3D" id="Shape_SouthSwitch"]
+size = Vector3(18, 20, 55.5)
+
+[sub_resource type="BoxMesh" id="Mesh_SouthSwitch"]
+size = Vector3(18, 20, 55.5)
+
+[sub_resource type="BoxShape3D" id="Shape_WestRoof"]
+size = Vector3(49.5, 20, 20)
+
+[sub_resource type="BoxMesh" id="Mesh_WestRoof"]
+size = Vector3(49.5, 20, 20)
+
+[sub_resource type="BoxShape3D" id="Shape_WestLoadingRoof"]
+size = Vector3(48.5, 20, 18)
+
+[sub_resource type="BoxMesh" id="Mesh_WestLoadingRoof"]
+size = Vector3(48.5, 20, 18)
+
+[sub_resource type="BoxShape3D" id="Shape_WestHighRoof"]
+size = Vector3(36.5, 20, 18)
+
+[sub_resource type="BoxMesh" id="Mesh_WestHighRoof"]
+size = Vector3(36.5, 20, 18)
+
+[sub_resource type="BoxShape3D" id="Shape_LoopTerminal"]
+size = Vector3(22.5, 20, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_LoopTerminal"]
+size = Vector3(22.5, 20, 16)
+
+[sub_resource type="BoxShape3D" id="Shape_Sign"]
+size = Vector3(4.2, 2.3, 0.24)
+
+[sub_resource type="BoxMesh" id="Mesh_Sign"]
+size = Vector3(4.2, 2.3, 0.24)
+
+[sub_resource type="BoxMesh" id="Mesh_EdgeStripe"]
+size = Vector3(3, 0.024, 0.16)
+
+[sub_resource type="BoxMesh" id="Mesh_NorthTrackLane"]
+size = Vector3(0.12, 0.024, 17.7)
+
+[sub_resource type="BoxShape3D" id="Shape_EastArray"]
+size = Vector3(18, 4.4, 2)
+
+[sub_resource type="BoxMesh" id="Mesh_EastArray"]
+size = Vector3(18, 4.4, 2)
+
+[sub_resource type="BoxShape3D" id="Shape_LapGate"]
+size = Vector3(16, 5.6, 0.55)
+
+[sub_resource type="BoxMesh" id="Mesh_LapGate"]
+size = Vector3(16, 5.6, 0.55)
+
+[sub_resource type="BoxMesh" id="Mesh_LaneDash"]
+size = Vector3(0.13, 0.024, 5.2)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg01"]
+size = Vector3(14, 75, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg02"]
+size = Vector3(15, 71, 17)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg03"]
+size = Vector3(17, 72, 15)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg04"]
+size = Vector3(14, 81, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg05"]
+size = Vector3(16, 74, 12)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg06"]
+size = Vector3(13, 80, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg07"]
+size = Vector3(15, 83, 15)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg08"]
+size = Vector3(14, 78, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg09"]
+size = Vector3(14, 84, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg10"]
+size = Vector3(16, 76, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg11"]
+size = Vector3(13, 80, 18)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg12"]
+size = Vector3(13, 79, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg13"]
+size = Vector3(16, 76, 15)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg14"]
+size = Vector3(16, 83, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg15"]
+size = Vector3(16, 76, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg16"]
+size = Vector3(16, 78, 16)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg17"]
+size = Vector3(24, 77, 20)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg18"]
+size = Vector3(39, 90, 24)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg19"]
+size = Vector3(21, 85, 21)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg20"]
+size = Vector3(20, 81, 23)
+
+[sub_resource type="BoxMesh" id="Mesh_SkylineBldg21"]
+size = Vector3(23, 82, 24)
+
+[node name="LoopStation" type="Node3D"]
+script = ExtResource("level")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Air")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-49, -54, 0)
+shadow_enabled = true
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector3(0, 22.05, 10)
+
+[node name="HUD" parent="." instance=ExtResource("hud")]
+
+[node name="RooftopArt" parent="." instance=ExtResource("art")]
+
+[node name="Rooftop1" type="StaticBody3D" parent="."]
+position = Vector3(0, 12, -11.5)
+
+[node name="Collision" type="CollisionShape3D" parent="Rooftop1"]
+shape = SubResource("Shape_Rooftop1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Rooftop1"]
+mesh = SubResource("Mesh_Rooftop1")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="NorthRunway" type="StaticBody3D" parent="."]
+position = Vector3(0, 12, -68.25)
+
+[node name="Collision" type="CollisionShape3D" parent="NorthRunway"]
+shape = SubResource("Shape_NorthRunway")
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthRunway"]
+mesh = SubResource("Mesh_NorthRunway")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="NorthCatwalk" type="StaticBody3D" parent="."]
+position = Vector3(0, 21.69, -102)
+
+[node name="Collision" type="CollisionShape3D" parent="NorthCatwalk"]
+shape = SubResource("Shape_NorthCatwalk")
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthCatwalk"]
+mesh = SubResource("Mesh_NorthCatwalk")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="NorthLoadingRoof" type="StaticBody3D" parent="."]
+position = Vector3(0, 12, -128.5)
+
+[node name="Collision" type="CollisionShape3D" parent="NorthLoadingRoof"]
+shape = SubResource("Shape_NorthLoadingRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthLoadingRoof"]
+mesh = SubResource("Mesh_NorthLoadingRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="NorthSwitch" type="StaticBody3D" parent="."]
+position = Vector3(0, 14.4, -194.75)
+
+[node name="Collision" type="CollisionShape3D" parent="NorthSwitch"]
+shape = SubResource("Shape_NorthSwitch")
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthSwitch"]
+mesh = SubResource("Mesh_NorthSwitch")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="EastStartRoof" type="StaticBody3D" parent="."]
+position = Vector3(32, 14.4, -222)
+
+[node name="Collision" type="CollisionShape3D" parent="EastStartRoof"]
+shape = SubResource("Shape_EastStartRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastStartRoof"]
+mesh = SubResource("Mesh_EastStartRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="EastWorks" type="StaticBody3D" parent="."]
+position = Vector3(88.75, 14.4, -222)
+
+[node name="Collision" type="CollisionShape3D" parent="EastWorks"]
+shape = SubResource("Shape_EastWorks")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastWorks"]
+mesh = SubResource("Mesh_EastWorks")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="EastHighRoof" type="StaticBody3D" parent="."]
+position = Vector3(149.25, 16.8, -222)
+
+[node name="Collision" type="CollisionShape3D" parent="EastHighRoof"]
+shape = SubResource("Shape_EastHighRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastHighRoof"]
+mesh = SubResource("Mesh_EastHighRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="EastSwitch" type="StaticBody3D" parent="."]
+position = Vector3(196.5, 16.8, -222)
+
+[node name="Collision" type="CollisionShape3D" parent="EastSwitch"]
+shape = SubResource("Shape_EastSwitch")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastSwitch"]
+mesh = SubResource("Mesh_EastSwitch")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SouthHighRoof" type="StaticBody3D" parent="."]
+position = Vector3(201.5, 16.8, -179)
+
+[node name="Collision" type="CollisionShape3D" parent="SouthHighRoof"]
+shape = SubResource("Shape_SouthHighRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthHighRoof"]
+mesh = SubResource("Mesh_SouthHighRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SouthWallApproach" type="StaticBody3D" parent="."]
+position = Vector3(201.5, 12.8, -122.5)
+
+[node name="Collision" type="CollisionShape3D" parent="SouthWallApproach"]
+shape = SubResource("Shape_SouthWallApproach")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthWallApproach"]
+mesh = SubResource("Mesh_SouthWallApproach")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SouthWorks" type="StaticBody3D" parent="."]
+position = Vector3(201.5, 12.8, -71.25)
+
+[node name="Collision" type="CollisionShape3D" parent="SouthWorks"]
+shape = SubResource("Shape_SouthWorks")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthWorks"]
+mesh = SubResource("Mesh_SouthWorks")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SouthSwitch" type="StaticBody3D" parent="."]
+position = Vector3(201.5, 13, -18.75)
+
+[node name="Collision" type="CollisionShape3D" parent="SouthSwitch"]
+shape = SubResource("Shape_SouthSwitch")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthSwitch"]
+mesh = SubResource("Mesh_SouthSwitch")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="WestRoof" type="StaticBody3D" parent="."]
+position = Vector3(167.75, 13, -2)
+
+[node name="Collision" type="CollisionShape3D" parent="WestRoof"]
+shape = SubResource("Shape_WestRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="WestRoof"]
+mesh = SubResource("Mesh_WestRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="WestLoadingRoof" type="StaticBody3D" parent="."]
+position = Vector3(114.25, 13, -2)
+
+[node name="Collision" type="CollisionShape3D" parent="WestLoadingRoof"]
+shape = SubResource("Shape_WestLoadingRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="WestLoadingRoof"]
+mesh = SubResource("Mesh_WestLoadingRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="WestHighRoof" type="StaticBody3D" parent="."]
+position = Vector3(64.25, 15.4, -2)
+
+[node name="Collision" type="CollisionShape3D" parent="WestHighRoof"]
+shape = SubResource("Shape_WestHighRoof")
+
+[node name="Mesh" type="MeshInstance3D" parent="WestHighRoof"]
+mesh = SubResource("Mesh_WestHighRoof")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="LoopTerminal" type="StaticBody3D" parent="."]
+position = Vector3(30.25, 15.4, -2)
+
+[node name="Collision" type="CollisionShape3D" parent="LoopTerminal"]
+shape = SubResource("Shape_LoopTerminal")
+
+[node name="Mesh" type="MeshInstance3D" parent="LoopTerminal"]
+mesh = SubResource("Mesh_LoopTerminal")
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="LoopSign" type="StaticBody3D" parent="."]
+position = Vector3(-4.7, 23.15, 3.2)
+
+[node name="Collision" type="CollisionShape3D" parent="LoopSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="LoopSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="LoopSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "LOOP STATION"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="LoopSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "SCAN N, E, S, W TO OPEN THE FINISH"
+font_size = 64
+pixel_size = 0.002816650853889943
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="ACUnitVault" parent="." instance=ExtResource("ac")]
+position = Vector3(0, 22, -18)
+springboard_enabled = false
+
+[node name="N1GapTakeoff" type="MeshInstance3D" parent="."]
+position = Vector3(0, 22.016, -38.69)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="N1GapLanding" type="MeshInstance3D" parent="."]
+position = Vector3(0, 22.016, -43.8)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint1" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(0, 22, -52)
+checkpoint_index = 1
+
+[node name="VentDuctSlide1" parent="." instance=ExtResource("duct")]
+position = Vector3(0, 22, -68)
+
+[node name="CatwalkSign" type="StaticBody3D" parent="."]
+position = Vector3(-4.6, 23.15, -88)
+
+[node name="Collision" type="CollisionShape3D" parent="CatwalkSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="CatwalkSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="CatwalkSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "PERIMETER WALK"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="CatwalkSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "STAY BETWEEN THE AMBER LINES"
+font_size = 64
+pixel_size = 0.0034202188940092165
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="NorthTrackLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-1.43, 22.016, -102)
+mesh = SubResource("Mesh_NorthTrackLane")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthTrackRight" type="MeshInstance3D" parent="."]
+position = Vector3(1.43, 22.016, -102)
+mesh = SubResource("Mesh_NorthTrackLane")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="BagPerimeter" parent="." instance=ExtResource("bag")]
+position = Vector3(0, 22.9, -103)
+
+[node name="Checkpoint2" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(0, 22, -121)
+checkpoint_index = 2
+
+[node name="SpringboardNorth" parent="." instance=ExtResource("ac")]
+position = Vector3(0, 22, -144.45)
+horizontal_boost = 15.0
+vertical_lift = 10.0
+
+[node name="NorthLiftLanding" type="MeshInstance3D" parent="."]
+position = Vector3(0, 24.416, -153.8)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="ACUnitNorthVault" parent="." instance=ExtResource("ac")]
+position = Vector3(0, 24.4, -188)
+springboard_enabled = false
+
+[node name="NorthSwitchSign" type="StaticBody3D" parent="."]
+position = Vector3(-2.2, 25.55, -230.4)
+
+[node name="Collision" type="CollisionShape3D" parent="NorthSwitchSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthSwitchSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="NorthSwitchSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "NORTH SECTOR"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="NorthSwitchSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "SCAN AND TURN RIGHT"
+font_size = 64
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Checkpoint3" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(0, 24.4, -222)
+rotation_degrees = Vector3(0, -90, 0)
+checkpoint_index = 3
+
+[node name="NorthTurnMark" type="MeshInstance3D" parent="."]
+position = Vector3(0, 24.416, -222)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="ACUnitEastVault" parent="." instance=ExtResource("ac")]
+position = Vector3(33, 24.4, -222)
+rotation_degrees = Vector3(0, -90, 0)
+springboard_enabled = false
+
+[node name="E1GapNear" type="MeshInstance3D" parent="."]
+position = Vector3(54.71, 24.416, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="E1GapFar" type="MeshInstance3D" parent="."]
+position = Vector3(59.79, 24.416, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint4" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(68, 24.4, -222)
+rotation_degrees = Vector3(0, -90, 0)
+checkpoint_index = 4
+
+[node name="VentDuctSlide2" parent="." instance=ExtResource("duct")]
+position = Vector3(87, 24.4, -222)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="SpringboardEast" parent="." instance=ExtResource("ac")]
+position = Vector3(116.45, 24.4, -222)
+rotation_degrees = Vector3(0, -90, 0)
+horizontal_boost = 15.0
+vertical_lift = 10.0
+
+[node name="EastLiftLanding" type="MeshInstance3D" parent="."]
+position = Vector3(125.8, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint5" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(134, 26.8, -222)
+rotation_degrees = Vector3(0, -90, 0)
+checkpoint_index = 5
+
+[node name="EastArrayNorth" type="StaticBody3D" parent="."]
+position = Vector3(151.6, 29, -227.2)
+
+[node name="Collision" type="CollisionShape3D" parent="EastArrayNorth"]
+shape = SubResource("Shape_EastArray")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastArrayNorth"]
+mesh = SubResource("Mesh_EastArray")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="EastArraySouth" type="StaticBody3D" parent="."]
+position = Vector3(151.6, 29, -216.8)
+
+[node name="Collision" type="CollisionShape3D" parent="EastArraySouth"]
+shape = SubResource("Shape_EastArray")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastArraySouth"]
+mesh = SubResource("Mesh_EastArray")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="E2GapNear" type="MeshInstance3D" parent="."]
+position = Vector3(172.71, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="E2GapFar" type="MeshInstance3D" parent="."]
+position = Vector3(177.79, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastSwitchSign" type="StaticBody3D" parent="."]
+position = Vector3(208, 27.95, -227.6)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="EastSwitchSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastSwitchSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="EastSwitchSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "EAST SECTOR"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="EastSwitchSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "SCAN AND TURN RIGHT"
+font_size = 64
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Checkpoint6" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(201.5, 26.8, -222)
+rotation_degrees = Vector3(0, 180, 0)
+checkpoint_index = 6
+
+[node name="EastTurnMark" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="VentDuctSlideSouthApproach" parent="." instance=ExtResource("duct")]
+position = Vector3(201.5, 26.8, -189)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="ACUnitSouthVault" parent="." instance=ExtResource("ac")]
+position = Vector3(201.5, 26.8, -173)
+rotation_degrees = Vector3(0, 180, 0)
+springboard_enabled = false
+
+[node name="SouthDropSign" type="StaticBody3D" parent="."]
+position = Vector3(196.7, 27.95, -151.2)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="SouthDropSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthDropSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="SouthDropSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "LOWER TRACK"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="SouthDropSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "HOLD CTRL FOR THE LANDING"
+font_size = 64
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="SouthDropNear" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 26.816, -146.29)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthDropFar" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 22.816, -144.71)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint7" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(201.5, 22.8, -134)
+rotation_degrees = Vector3(0, 180, 0)
+checkpoint_index = 7
+
+[node name="SouthWallSign" type="StaticBody3D" parent="."]
+position = Vector3(206, 23.95, -107)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="SouthWallSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthWallSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="SouthWallSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "WALLRUN"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="SouthWallSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "JUMP BESIDE THE WALL"
+font_size = 64
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="WallrunPanelRight" parent="." instance=ExtResource("wallrun")]
+position = Vector3(200.68, 22.8, -95.6)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="SouthWallApproachMark" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 22.816, -100.55)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthWallLanding" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 22.816, -91.12)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint8" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(201.5, 22.8, -81)
+rotation_degrees = Vector3(0, 180, 0)
+checkpoint_index = 8
+
+[node name="VentDuctSlide3" parent="." instance=ExtResource("duct")]
+position = Vector3(201.5, 22.8, -68)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="S1GapNear" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 22.816, -51.29)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="S1GapFar" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 23.016, -46.21)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthSwitchSign" type="StaticBody3D" parent="."]
+position = Vector3(204.7, 24.15, 3.8)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="SouthSwitchSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthSwitchSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="SouthSwitchSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "SOUTH SECTOR"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="SouthSwitchSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "SCAN AND TURN RIGHT"
+font_size = 64
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Checkpoint9" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(201.5, 23, -2)
+rotation_degrees = Vector3(0, 90, 0)
+checkpoint_index = 9
+
+[node name="SouthTurnMark" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 23.016, -2)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="ACUnitWestVault" parent="." instance=ExtResource("ac")]
+position = Vector3(171, 23, -2)
+rotation_degrees = Vector3(0, 90, 0)
+springboard_enabled = false
+
+[node name="W1GapNear" type="MeshInstance3D" parent="."]
+position = Vector3(143.29, 23.016, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="W1GapFar" type="MeshInstance3D" parent="."]
+position = Vector3(138.21, 23.016, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint10" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(131, 23, -2)
+rotation_degrees = Vector3(0, 90, 0)
+checkpoint_index = 10
+
+[node name="VentDuctSlide4" parent="." instance=ExtResource("duct")]
+position = Vector3(111, 23, -2)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="SpringboardWest" parent="." instance=ExtResource("ac")]
+position = Vector3(91.55, 23, -2)
+rotation_degrees = Vector3(0, 90, 0)
+horizontal_boost = 15.0
+vertical_lift = 10.0
+
+[node name="WestLiftLanding" type="MeshInstance3D" parent="."]
+position = Vector3(82.2, 25.416, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="Checkpoint11" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(73, 25.4, -2)
+rotation_degrees = Vector3(0, 90, 0)
+checkpoint_index = 11
+
+[node name="WestScanSign" type="StaticBody3D" parent="."]
+position = Vector3(61, 26.55, 3.2)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="WestScanSign"]
+shape = SubResource("Shape_Sign")
+
+[node name="Mesh" type="MeshInstance3D" parent="WestScanSign"]
+mesh = SubResource("Mesh_Sign")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Title" type="Label3D" parent="WestScanSign"]
+position = Vector3(0, 0.41, 0.132)
+text = "WEST SECTOR"
+font_size = 64
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Instruction" type="Label3D" parent="WestScanSign"]
+position = Vector3(0, -0.07, 0.132)
+text = "SCAN TO COMPLETE THE LOOP"
+font_size = 64
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="Checkpoint12" parent="." instance=ExtResource("checkpoint")]
+position = Vector3(56, 25.4, -2)
+rotation_degrees = Vector3(0, 90, 0)
+checkpoint_index = 12
+
+[node name="W2GapNear" type="MeshInstance3D" parent="."]
+position = Vector3(46.29, 25.416, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="W2GapFar" type="MeshInstance3D" parent="."]
+position = Vector3(41.21, 25.416, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_EdgeStripe")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="LapGate" type="StaticBody3D" parent="."]
+position = Vector3(34, 28.2, -2)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("gate")
+required_checkpoints = Array[NodePath]([NodePath("../Checkpoint3"), NodePath("../Checkpoint6"), NodePath("../Checkpoint9"), NodePath("../Checkpoint12")])
+
+[node name="Collision" type="CollisionShape3D" parent="LapGate"]
+shape = SubResource("Shape_LapGate")
+
+[node name="Mesh" type="MeshInstance3D" parent="LapGate"]
+mesh = SubResource("Mesh_LapGate")
+surface_material_override/0 = SubResource("Graphite")
+
+[node name="Status" type="Label3D" parent="LapGate"]
+position = Vector3(0, 0.27, 0.295)
+text = "SCAN ALL FOUR SECTORS"
+font_size = 64
+pixel_size = 0.008
+modulate = Color(0.93, 0.98, 1, 1)
+outline_size = 5
+
+[node name="ExtractionDoor" parent="." instance=ExtResource("exit")]
+position = Vector3(24, 25.4, -2)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="NorthLaneMark1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 22.016, -9)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthLaneMark2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 22.016, -28)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthLaneMark3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 22.016, -59)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthLaneMark4" type="MeshInstance3D" parent="."]
+position = Vector3(0, 22.016, -80)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthLaneMark5" type="MeshInstance3D" parent="."]
+position = Vector3(0, 22.016, -126)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthLaneMark6" type="MeshInstance3D" parent="."]
+position = Vector3(0, 22.016, -136)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthLaneMark7" type="MeshInstance3D" parent="."]
+position = Vector3(0, 24.416, -171)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthLaneMark8" type="MeshInstance3D" parent="."]
+position = Vector3(0, 24.416, -199)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="NorthLaneMark9" type="MeshInstance3D" parent="."]
+position = Vector3(0, 24.416, -211)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark1" type="MeshInstance3D" parent="."]
+position = Vector3(15, 24.416, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark2" type="MeshInstance3D" parent="."]
+position = Vector3(23, 24.416, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark3" type="MeshInstance3D" parent="."]
+position = Vector3(42, 24.416, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark4" type="MeshInstance3D" parent="."]
+position = Vector3(75, 24.416, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark5" type="MeshInstance3D" parent="."]
+position = Vector3(101, 24.416, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark6" type="MeshInstance3D" parent="."]
+position = Vector3(109, 24.416, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark7" type="MeshInstance3D" parent="."]
+position = Vector3(143, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark8" type="MeshInstance3D" parent="."]
+position = Vector3(159, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark9" type="MeshInstance3D" parent="."]
+position = Vector3(166, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark10" type="MeshInstance3D" parent="."]
+position = Vector3(189, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="EastLaneMark11" type="MeshInstance3D" parent="."]
+position = Vector3(195, 26.816, -222)
+rotation_degrees = Vector3(0, -90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark1" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 26.816, -204)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark2" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 26.816, -181)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark3" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 26.816, -161)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark4" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 22.816, -124)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark5" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 22.816, -115)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark6" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 22.816, -77)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark7" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 22.816, -58)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark8" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 23.016, -33)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark9" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 23.016, -22)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="SouthLaneMark10" type="MeshInstance3D" parent="."]
+position = Vector3(201.5, 23.016, -11)
+rotation_degrees = Vector3(0, 180, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark1" type="MeshInstance3D" parent="."]
+position = Vector3(186, 23.016, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark2" type="MeshInstance3D" parent="."]
+position = Vector3(178, 23.016, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark3" type="MeshInstance3D" parent="."]
+position = Vector3(160, 23.016, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark4" type="MeshInstance3D" parent="."]
+position = Vector3(150, 23.016, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark5" type="MeshInstance3D" parent="."]
+position = Vector3(124, 23.016, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark6" type="MeshInstance3D" parent="."]
+position = Vector3(101, 23.016, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark7" type="MeshInstance3D" parent="."]
+position = Vector3(78, 25.416, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark8" type="MeshInstance3D" parent="."]
+position = Vector3(64, 25.416, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark9" type="MeshInstance3D" parent="."]
+position = Vector3(51, 25.416, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="WestLaneMark10" type="MeshInstance3D" parent="."]
+position = Vector3(38, 25.416, -2)
+rotation_degrees = Vector3(0, 90, 0)
+mesh = SubResource("Mesh_LaneDash")
+cast_shadow = 0
+surface_material_override/0 = SubResource("RouteLight")
+
+[node name="BagNorthSector" parent="." instance=ExtResource("bag")]
+position = Vector3(2.4, 25.3, -191)
+
+[node name="BagEastSector" parent="." instance=ExtResource("bag")]
+position = Vector3(149, 27.7, -219.5)
+
+[node name="BagSouthSector" parent="." instance=ExtResource("bag")]
+position = Vector3(203.7, 23.7, -76)
+
+[node name="BagWestSector" parent="." instance=ExtResource("bag")]
+position = Vector3(103, 23.9, 0.2)
+
+[node name="SkylineBldg01" type="MeshInstance3D" parent="."]
+position = Vector3(-25, -7.5, -43)
+mesh = SubResource("Mesh_SkylineBldg01")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg02" type="MeshInstance3D" parent="."]
+position = Vector3(-26, -9.5, -100)
+mesh = SubResource("Mesh_SkylineBldg02")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg03" type="MeshInstance3D" parent="."]
+position = Vector3(-31, -9, -157)
+mesh = SubResource("Mesh_SkylineBldg03")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg04" type="MeshInstance3D" parent="."]
+position = Vector3(23, -4.5, -176)
+mesh = SubResource("Mesh_SkylineBldg04")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg05" type="MeshInstance3D" parent="."]
+position = Vector3(40, -8, -247)
+mesh = SubResource("Mesh_SkylineBldg05")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg06" type="MeshInstance3D" parent="."]
+position = Vector3(88, -5, -251)
+mesh = SubResource("Mesh_SkylineBldg06")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg07" type="MeshInstance3D" parent="."]
+position = Vector3(143, -3.5, -246)
+mesh = SubResource("Mesh_SkylineBldg07")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg08" type="MeshInstance3D" parent="."]
+position = Vector3(183, -6, -251)
+mesh = SubResource("Mesh_SkylineBldg08")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg09" type="MeshInstance3D" parent="."]
+position = Vector3(229, -3, -187)
+mesh = SubResource("Mesh_SkylineBldg09")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg10" type="MeshInstance3D" parent="."]
+position = Vector3(230, -7, -139)
+mesh = SubResource("Mesh_SkylineBldg10")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg11" type="MeshInstance3D" parent="."]
+position = Vector3(227, -5, -86)
+mesh = SubResource("Mesh_SkylineBldg11")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg12" type="MeshInstance3D" parent="."]
+position = Vector3(231, -5.5, -35)
+mesh = SubResource("Mesh_SkylineBldg12")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg13" type="MeshInstance3D" parent="."]
+position = Vector3(226, -7, 18)
+mesh = SubResource("Mesh_SkylineBldg13")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg14" type="MeshInstance3D" parent="."]
+position = Vector3(155, -3.5, 27)
+mesh = SubResource("Mesh_SkylineBldg14")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg15" type="MeshInstance3D" parent="."]
+position = Vector3(97, -7, 27)
+mesh = SubResource("Mesh_SkylineBldg15")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg16" type="MeshInstance3D" parent="."]
+position = Vector3(43, -6, 26)
+mesh = SubResource("Mesh_SkylineBldg16")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg17" type="MeshInstance3D" parent="."]
+position = Vector3(69, -6.5, -53)
+mesh = SubResource("Mesh_SkylineBldg17")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg18" type="MeshInstance3D" parent="."]
+position = Vector3(121, 0, -103)
+mesh = SubResource("Mesh_SkylineBldg18")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg19" type="MeshInstance3D" parent="."]
+position = Vector3(146, -2.5, -150)
+mesh = SubResource("Mesh_SkylineBldg19")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg20" type="MeshInstance3D" parent="."]
+position = Vector3(77, -4.5, -159)
+mesh = SubResource("Mesh_SkylineBldg20")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")
+
+[node name="SkylineBldg21" type="MeshInstance3D" parent="."]
+position = Vector3(166, -4, -48)
+mesh = SubResource("Mesh_SkylineBldg21")
+cast_shadow = 0
+surface_material_override/0 = SubResource("Ceramic")

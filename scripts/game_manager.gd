@@ -17,6 +17,9 @@ const CAMPAIGN_LEVELS: Array[String] = [
 	"res://scenes/antenna_ascent.tscn",
 	"res://scenes/glass_run.tscn",
 	"res://scenes/signal_exchange.tscn",
+	"res://scenes/loop_station.tscn",
+	"res://scenes/freight_descent.tscn",
+	"res://scenes/phase_lock.tscn",
 ]
 
 var player: Node3D = null
