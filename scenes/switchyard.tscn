@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://xypvraj8oym6"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="level"]
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
-[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
-[ext_resource type="PackedScene" path="res://art/rooftop_art.tscn" id="art"]
-[ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="checkpoint"]
-[ext_resource type="PackedScene" path="res://scenes/collectible.tscn" id="bag"]
-[ext_resource type="PackedScene" path="res://scenes/finish_goal.tscn" id="exit"]
 [ext_resource type="PackedScene" path="res://scenes/ac_unit.tscn" id="ac"]
+[ext_resource type="PackedScene" path="res://art/rooftop_art.tscn" id="art"]
+[ext_resource type="PackedScene" path="res://scenes/collectible.tscn" id="bag"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="checkpoint"]
 [ext_resource type="PackedScene" path="res://scenes/vent_duct.tscn" id="duct"]
+[ext_resource type="PackedScene" path="res://scenes/finish_goal.tscn" id="exit"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
+[ext_resource type="Script" uid="uid://bnx50iwtgjwf1" path="res://scripts/level.gd" id="level"]
+[ext_resource type="PackedScene" uid="uid://ngeovvyulymo" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/wallrun_panel.tscn" id="wallrun"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
@@ -24,25 +24,15 @@ sky_material = SubResource("SkyMaterial")
 background_mode = 2
 sky = SubResource("Sky")
 
-[sub_resource type="StandardMaterial3D" id="Ceramic"]
-albedo_color = Color(0.90, 0.93, 0.95, 1)
-roughness = 0.63
-
-[sub_resource type="StandardMaterial3D" id="Graphite"]
-albedo_color = Color(0.13, 0.18, 0.23, 1)
-roughness = 0.60
-
-[sub_resource type="StandardMaterial3D" id="RouteLight"]
-albedo_color = Color(0.12, 0.68, 0.76, 1)
-emission_enabled = true
-emission = Color(0.12, 0.68, 0.76, 1)
-emission_energy_multiplier = 0.8
-
 [sub_resource type="BoxShape3D" id="Shape_Rooftop1"]
 size = Vector3(16, 20, 32)
 
 [sub_resource type="BoxMesh" id="Mesh_Rooftop1"]
 size = Vector3(16, 20, 32)
+
+[sub_resource type="StandardMaterial3D" id="Ceramic"]
+albedo_color = Color(0.9, 0.93, 0.95, 1)
+roughness = 0.63
 
 [sub_resource type="BoxShape3D" id="Shape_Rooftop2"]
 size = Vector3(18, 20, 26.5)
@@ -86,6 +76,10 @@ size = Vector3(2.1, 0.55, 12)
 [sub_resource type="BoxMesh" id="Mesh_CraneBridge"]
 size = Vector3(2.1, 0.55, 12)
 
+[sub_resource type="StandardMaterial3D" id="Graphite"]
+albedo_color = Color(0.13, 0.18, 0.23, 1)
+roughness = 0.6
+
 [sub_resource type="BoxShape3D" id="Shape_CraneLanding"]
 size = Vector3(16, 20, 27)
 
@@ -112,6 +106,12 @@ size = Vector3(4.2, 2.3, 0.24)
 
 [sub_resource type="BoxMesh" id="Mesh_EdgeStripe"]
 size = Vector3(3, 0.024, 0.16)
+
+[sub_resource type="StandardMaterial3D" id="RouteLight"]
+albedo_color = Color(0.12, 0.68, 0.76, 1)
+emission_enabled = true
+emission = Color(0.12, 0.68, 0.76, 1)
+emission_energy_multiplier = 0.8
 
 [sub_resource type="BoxMesh" id="Mesh_WallrunGuide"]
 size = Vector3(0.14, 0.024, 1.6)
@@ -158,651 +158,625 @@ size = Vector3(16, 57, 18)
 [sub_resource type="BoxMesh" id="Mesh_SkylineBldg11"]
 size = Vector3(13, 64, 16)
 
-[node name="Switchyard" type="Node3D"]
+[node name="Switchyard" type="Node3D" unique_id=834187428]
 script = ExtResource("level")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=758735170]
 environment = SubResource("Air")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-49, -54, 0)
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1516455360]
+transform = Transform3D(0.5877853, 0.6105729, -0.5307629, 0, 0.656059, 0.75470954, 0.809017, -0.44360718, 0.38562185, 0, 0, 0)
 shadow_enabled = true
 
-[node name="Player" parent="." instance=ExtResource("player")]
-position = Vector3(0, 7.55, 10)
+[node name="Player" parent="." unique_id=2021298781 instance=ExtResource("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.55, 10)
 
-[node name="HUD" parent="." instance=ExtResource("hud")]
+[node name="HUD" parent="." unique_id=710430472 instance=ExtResource("hud")]
 
-[node name="RooftopArt" parent="." instance=ExtResource("art")]
+[node name="RooftopArt" parent="." unique_id=186760293 instance=ExtResource("art")]
 
-[node name="Rooftop1" type="StaticBody3D" parent="."]
-position = Vector3(0, -2.5, -2)
+[node name="Rooftop1" type="StaticBody3D" parent="." unique_id=77541580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, -2)
 
-[node name="Collision" type="CollisionShape3D" parent="Rooftop1"]
+[node name="Collision" type="CollisionShape3D" parent="Rooftop1" unique_id=1573449950]
 shape = SubResource("Shape_Rooftop1")
 
-[node name="Mesh" type="MeshInstance3D" parent="Rooftop1"]
+[node name="Mesh" type="MeshInstance3D" parent="Rooftop1" unique_id=595467012]
 mesh = SubResource("Mesh_Rooftop1")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="Rooftop2" type="StaticBody3D" parent="."]
-position = Vector3(0, -2.5, -35.75)
+[node name="Rooftop2" type="StaticBody3D" parent="." unique_id=1157121304]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, -35.75)
 
-[node name="Collision" type="CollisionShape3D" parent="Rooftop2"]
+[node name="Collision" type="CollisionShape3D" parent="Rooftop2" unique_id=216384079]
 shape = SubResource("Shape_Rooftop2")
 
-[node name="Mesh" type="MeshInstance3D" parent="Rooftop2"]
+[node name="Mesh" type="MeshInstance3D" parent="Rooftop2" unique_id=1765976371]
 mesh = SubResource("Mesh_Rooftop2")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="LoadingDeck" type="StaticBody3D" parent="."]
-position = Vector3(0, -1.85, -66.5)
+[node name="LoadingDeck" type="StaticBody3D" parent="." unique_id=224210766]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.85, -66.5)
 
-[node name="Collision" type="CollisionShape3D" parent="LoadingDeck"]
+[node name="Collision" type="CollisionShape3D" parent="LoadingDeck" unique_id=757623399]
 shape = SubResource("Shape_LoadingDeck")
 
-[node name="Mesh" type="MeshInstance3D" parent="LoadingDeck"]
+[node name="Mesh" type="MeshInstance3D" parent="LoadingDeck" unique_id=300862183]
 mesh = SubResource("Mesh_LoadingDeck")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="Rooftop3" type="StaticBody3D" parent="."]
-position = Vector3(0, -1.85, -103.75)
+[node name="Rooftop3" type="StaticBody3D" parent="." unique_id=1536098083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.85, -103.75)
 
-[node name="Collision" type="CollisionShape3D" parent="Rooftop3"]
+[node name="Collision" type="CollisionShape3D" parent="Rooftop3" unique_id=1975794176]
 shape = SubResource("Shape_Rooftop3")
 
-[node name="Mesh" type="MeshInstance3D" parent="Rooftop3"]
+[node name="Mesh" type="MeshInstance3D" parent="Rooftop3" unique_id=461686179]
 mesh = SubResource("Mesh_Rooftop3")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="Rooftop4Low" type="StaticBody3D" parent="."]
-position = Vector3(4, -5.85, -138)
+[node name="Rooftop4Low" type="StaticBody3D" parent="." unique_id=246314022]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -5.85, -138)
 
-[node name="Collision" type="CollisionShape3D" parent="Rooftop4Low"]
+[node name="Collision" type="CollisionShape3D" parent="Rooftop4Low" unique_id=777267838]
 shape = SubResource("Shape_Rooftop4Low")
 
-[node name="Mesh" type="MeshInstance3D" parent="Rooftop4Low"]
+[node name="Mesh" type="MeshInstance3D" parent="Rooftop4Low" unique_id=1516305353]
 mesh = SubResource("Mesh_Rooftop4Low")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SortingRoof" type="StaticBody3D" parent="."]
-position = Vector3(4, -5.1, -176)
+[node name="SortingRoof" type="StaticBody3D" parent="." unique_id=817680071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -5.1, -176)
 
-[node name="Collision" type="CollisionShape3D" parent="SortingRoof"]
+[node name="Collision" type="CollisionShape3D" parent="SortingRoof" unique_id=202186241]
 shape = SubResource("Shape_SortingRoof")
 
-[node name="Mesh" type="MeshInstance3D" parent="SortingRoof"]
+[node name="Mesh" type="MeshInstance3D" parent="SortingRoof" unique_id=2099276268]
 mesh = SubResource("Mesh_SortingRoof")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="CraneRoof" type="StaticBody3D" parent="."]
-position = Vector3(4, -4.85, -209.25)
+[node name="CraneRoof" type="StaticBody3D" parent="." unique_id=326137602]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -4.85, -209.25)
 
-[node name="Collision" type="CollisionShape3D" parent="CraneRoof"]
+[node name="Collision" type="CollisionShape3D" parent="CraneRoof" unique_id=526446510]
 shape = SubResource("Shape_CraneRoof")
 
-[node name="Mesh" type="MeshInstance3D" parent="CraneRoof"]
+[node name="Mesh" type="MeshInstance3D" parent="CraneRoof" unique_id=582702631]
 mesh = SubResource("Mesh_CraneRoof")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="CraneBridge" type="StaticBody3D" parent="."]
-position = Vector3(4, 4.875, -230)
+[node name="CraneBridge" type="StaticBody3D" parent="." unique_id=2111235557]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.875, -230)
 
-[node name="Collision" type="CollisionShape3D" parent="CraneBridge"]
+[node name="Collision" type="CollisionShape3D" parent="CraneBridge" unique_id=1204939552]
 shape = SubResource("Shape_CraneBridge")
 
-[node name="Mesh" type="MeshInstance3D" parent="CraneBridge"]
+[node name="Mesh" type="MeshInstance3D" parent="CraneBridge" unique_id=1688448559]
 mesh = SubResource("Mesh_CraneBridge")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="CraneLanding" type="StaticBody3D" parent="."]
-position = Vector3(4, -4.85, -249.5)
+[node name="CraneLanding" type="StaticBody3D" parent="." unique_id=1515952943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -4.85, -249.5)
 
-[node name="Collision" type="CollisionShape3D" parent="CraneLanding"]
+[node name="Collision" type="CollisionShape3D" parent="CraneLanding" unique_id=2134290291]
 shape = SubResource("Shape_CraneLanding")
 
-[node name="Mesh" type="MeshInstance3D" parent="CraneLanding"]
+[node name="Mesh" type="MeshInstance3D" parent="CraneLanding" unique_id=927247162]
 mesh = SubResource("Mesh_CraneLanding")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="FreightHall" type="StaticBody3D" parent="."]
-position = Vector3(41.35, -4.7, -250)
+[node name="FreightHall" type="StaticBody3D" parent="." unique_id=89288913]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.35, -4.7, -250)
 
-[node name="Collision" type="CollisionShape3D" parent="FreightHall"]
+[node name="Collision" type="CollisionShape3D" parent="FreightHall" unique_id=201228534]
 shape = SubResource("Shape_FreightHall")
 
-[node name="Mesh" type="MeshInstance3D" parent="FreightHall"]
+[node name="Mesh" type="MeshInstance3D" parent="FreightHall" unique_id=2019476040]
 mesh = SubResource("Mesh_FreightHall")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="FoundryTerminal" type="StaticBody3D" parent="."]
-position = Vector3(80.25, -4.35, -251)
+[node name="FoundryTerminal" type="StaticBody3D" parent="." unique_id=177397688]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80.25, -4.35, -251)
 
-[node name="Collision" type="CollisionShape3D" parent="FoundryTerminal"]
+[node name="Collision" type="CollisionShape3D" parent="FoundryTerminal" unique_id=1385858878]
 shape = SubResource("Shape_FoundryTerminal")
 
-[node name="Mesh" type="MeshInstance3D" parent="FoundryTerminal"]
+[node name="Mesh" type="MeshInstance3D" parent="FoundryTerminal" unique_id=400939688]
 mesh = SubResource("Mesh_FoundryTerminal")
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SwitchyardSign" type="StaticBody3D" parent="."]
-position = Vector3(-4.7, 8.65, 3.6)
+[node name="SwitchyardSign" type="StaticBody3D" parent="." unique_id=564540610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 8.65, 3.6)
 
-[node name="Collision" type="CollisionShape3D" parent="SwitchyardSign"]
+[node name="Collision" type="CollisionShape3D" parent="SwitchyardSign" unique_id=1032656856]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="SwitchyardSign"]
+[node name="Mesh" type="MeshInstance3D" parent="SwitchyardSign" unique_id=724232734]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="SwitchyardSign"]
-position = Vector3(0, 0.41, 0.132)
+[node name="Title" type="Label3D" parent="SwitchyardSign" unique_id=175267224]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
 text = "SWITCHYARD"
 font_size = 64
-pixel_size = 0.0048
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="SwitchyardSign"]
-position = Vector3(0, -0.07, 0.132)
+[node name="Instruction" type="Label3D" parent="SwitchyardSign" unique_id=173487769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
 text = "FOLLOW THE CYAN ROUTE"
 font_size = 64
-pixel_size = 0.0035
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="ACUnitVault" parent="." instance=ExtResource("ac")]
-position = Vector3(0, 7.5, -4.6)
-springboard_enabled = false
+[node name="WestJumpSign" type="StaticBody3D" parent="." unique_id=1446484340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 8.65, -15.8)
 
-[node name="WestJumpSign" type="StaticBody3D" parent="."]
-position = Vector3(-4.7, 8.65, -15.8)
-
-[node name="Collision" type="CollisionShape3D" parent="WestJumpSign"]
+[node name="Collision" type="CollisionShape3D" parent="WestJumpSign" unique_id=705845879]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="WestJumpSign"]
+[node name="Mesh" type="MeshInstance3D" parent="WestJumpSign" unique_id=311602039]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="WestJumpSign"]
-position = Vector3(0, 0.41, 0.132)
+[node name="Title" type="Label3D" parent="WestJumpSign" unique_id=1375800709]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
 text = "01  JUMP"
 font_size = 64
-pixel_size = 0.0048
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="WestJumpSign"]
-position = Vector3(0, -0.07, 0.132)
+[node name="Instruction" type="Label3D" parent="WestJumpSign" unique_id=400459391]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
 text = "SPRINT TO THE EDGE"
 font_size = 64
-pixel_size = 0.0035
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="WestGapTakeoff" type="MeshInstance3D" parent="."]
-position = Vector3(0, 7.516, -17.69)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="WestGapTakeoff" type="MeshInstance3D" parent="." unique_id=647743829]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.516, -17.69)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="WestGapLanding" type="MeshInstance3D" parent="."]
-position = Vector3(0, 7.516, -22.8)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="WestGapLanding" type="MeshInstance3D" parent="." unique_id=1356832554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.516, -22.8)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="Checkpoint1" parent="." instance=ExtResource("checkpoint")]
-position = Vector3(0, 7.5, -27)
-checkpoint_index = 1
+[node name="Checkpoint1" parent="." unique_id=198367205 instance=ExtResource("checkpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, -27)
 
-[node name="BagLoading" parent="." instance=ExtResource("bag")]
-position = Vector3(3.4, 8.4, -30)
+[node name="BagLoading" parent="." unique_id=1770912367 instance=ExtResource("bag")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 8.4, -30)
 
-[node name="VentDuctSlide1" parent="." instance=ExtResource("duct")]
-position = Vector3(0, 7.5, -37.5)
+[node name="VentDuctSlide1" parent="." unique_id=1777322282 instance=ExtResource("duct")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, -37.5)
 
-[node name="LoadingSign" type="StaticBody3D" parent="."]
-position = Vector3(-4.7, 8.65, -44)
+[node name="LoadingSign" type="StaticBody3D" parent="." unique_id=881855903]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 8.65, -44)
 
-[node name="Collision" type="CollisionShape3D" parent="LoadingSign"]
+[node name="Collision" type="CollisionShape3D" parent="LoadingSign" unique_id=1978642688]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="LoadingSign"]
+[node name="Mesh" type="MeshInstance3D" parent="LoadingSign" unique_id=550735002]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="LoadingSign"]
-position = Vector3(0, 0.41, 0.132)
+[node name="Title" type="Label3D" parent="LoadingSign" unique_id=2064507379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
 text = "02  SPRINGBOARD"
 font_size = 64
-pixel_size = 0.0048
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="LoadingSign"]
-position = Vector3(0, -0.07, 0.132)
+[node name="Instruction" type="Label3D" parent="LoadingSign" unique_id=177011718]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
 text = "RUN ONTO THE PAD"
 font_size = 64
-pixel_size = 0.0035
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="SpringboardLoading" parent="." instance=ExtResource("ac")]
-position = Vector3(0, 7.5, -47.55)
+[node name="ACUnitVault" parent="." unique_id=1621937695 instance=ExtResource("ac")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, -47.55)
 
-[node name="LoadingLanding" type="MeshInstance3D" parent="."]
-position = Vector3(0, 8.166, -55.32)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="LoadingLanding" type="MeshInstance3D" parent="." unique_id=77547203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.166, -55.32)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="Checkpoint2" parent="." instance=ExtResource("checkpoint")]
-position = Vector3(0, 8.15, -63)
-checkpoint_index = 2
+[node name="WallrunSign" type="StaticBody3D" parent="." unique_id=1339225576]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 9.3, -73.2)
 
-[node name="WallrunSign" type="StaticBody3D" parent="."]
-position = Vector3(-4.2, 9.3, -73.2)
-
-[node name="Collision" type="CollisionShape3D" parent="WallrunSign"]
+[node name="Collision" type="CollisionShape3D" parent="WallrunSign" unique_id=947166276]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="WallrunSign"]
+[node name="Mesh" type="MeshInstance3D" parent="WallrunSign" unique_id=780866507]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="WallrunSign"]
-position = Vector3(0, 0.41, 0.132)
+[node name="Title" type="Label3D" parent="WallrunSign" unique_id=1116997896]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
 text = "03  WALLRUN"
 font_size = 64
-pixel_size = 0.0048
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="WallrunSign"]
-position = Vector3(0, -0.07, 0.132)
+[node name="Instruction" type="Label3D" parent="WallrunSign" unique_id=414740537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
 text = "JUMP BESIDE THE WALL"
 font_size = 64
-pixel_size = 0.0035
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="WallrunPanelRight" parent="." instance=ExtResource("wallrun")]
-position = Vector3(0.92, 8.15, -82.8)
+[node name="WallrunPanelRight" parent="." unique_id=1050396309 instance=ExtResource("wallrun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 8.15, -82.8)
 
-[node name="WallrunRunup" type="MeshInstance3D" parent="."]
-position = Vector3(-0.05, 8.166, -76.7)
+[node name="WallrunRunup" type="MeshInstance3D" parent="." unique_id=1477551266]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 8.166, -76.7)
+cast_shadow = 0
 mesh = SubResource("Mesh_WallrunGuide")
-cast_shadow = 0
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="WallrunLanding" type="MeshInstance3D" parent="."]
-position = Vector3(0, 8.166, -86.8)
+[node name="WallrunLanding" type="MeshInstance3D" parent="." unique_id=204260090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.166, -86.8)
+cast_shadow = 0
 mesh = SubResource("Mesh_EdgeStripe")
-cast_shadow = 0
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="Checkpoint3" parent="." instance=ExtResource("checkpoint")]
-position = Vector3(0, 8.15, -93)
-checkpoint_index = 3
+[node name="Checkpoint2" parent="." unique_id=1651230915 instance=ExtResource("checkpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.15, -93)
+checkpoint_index = 2
 
-[node name="VentDuctSlide2" parent="." instance=ExtResource("duct")]
-position = Vector3(0, 8.15, -104)
+[node name="VentDuctSlide2" parent="." unique_id=491497690 instance=ExtResource("duct")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.15, -104)
 
-[node name="DropSign" type="StaticBody3D" parent="."]
-position = Vector3(-3.95, 9.3, -114)
+[node name="DropSign" type="StaticBody3D" parent="." unique_id=1406565077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.95, 9.3, -114)
 
-[node name="Collision" type="CollisionShape3D" parent="DropSign"]
+[node name="Collision" type="CollisionShape3D" parent="DropSign" unique_id=1011514060]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="DropSign"]
+[node name="Mesh" type="MeshInstance3D" parent="DropSign" unique_id=1426393475]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="DropSign"]
-position = Vector3(0, 0.41, 0.132)
+[node name="Title" type="Label3D" parent="DropSign" unique_id=358593439]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
 text = "04  DROP RIGHT"
 font_size = 64
-pixel_size = 0.0048
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="DropSign"]
-position = Vector3(0, -0.07, 0.132)
-text = "HOLD CTRL ON LANDING"
-font_size = 64
+[node name="Instruction" type="Label3D" parent="DropSign" unique_id=691352001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
 pixel_size = 0.0035
 modulate = Color(0.93, 0.98, 1, 1)
+text = "HOLD CTRL ON LANDING"
+font_size = 64
 outline_size = 5
 
-[node name="DropTakeoff" type="MeshInstance3D" parent="."]
-position = Vector3(4, 8.166, -120.69)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="DropTakeoff" type="MeshInstance3D" parent="." unique_id=1566108364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 8.166, -120.69)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="DropLanding" type="MeshInstance3D" parent="."]
-position = Vector3(4, 4.166, -122.3)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="DropLanding" type="MeshInstance3D" parent="." unique_id=558175358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.166, -122.3)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="Checkpoint4" parent="." instance=ExtResource("checkpoint")]
-position = Vector3(4, 4.15, -135)
-checkpoint_index = 4
+[node name="Checkpoint3" parent="." unique_id=1506864318 instance=ExtResource("checkpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.15, -135)
+checkpoint_index = 3
 
-[node name="BagLowerDeck" parent="." instance=ExtResource("bag")]
-position = Vector3(7.2, 5.05, -141)
+[node name="BagLowerDeck" parent="." unique_id=1732381843 instance=ExtResource("bag")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 5.05, -141)
 
-[node name="SortingSign" type="StaticBody3D" parent="."]
-position = Vector3(0.45, 5.3, -145.9)
+[node name="SortingSign" type="StaticBody3D" parent="." unique_id=730432251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 5.3, -145.9)
 
-[node name="Collision" type="CollisionShape3D" parent="SortingSign"]
+[node name="Collision" type="CollisionShape3D" parent="SortingSign" unique_id=188445421]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="SortingSign"]
+[node name="Mesh" type="MeshInstance3D" parent="SortingSign" unique_id=967201097]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="SortingSign"]
-position = Vector3(0, 0.41, 0.132)
-text = "05  LAUNCH"
-font_size = 64
+[node name="Title" type="Label3D" parent="SortingSign" unique_id=908287832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
 pixel_size = 0.0048
 modulate = Color(0.93, 0.98, 1, 1)
+text = "05  LAUNCH"
+font_size = 64
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="SortingSign"]
-position = Vector3(0, -0.07, 0.132)
-text = "SPRINGBOARD TO THE NEXT ROOF"
-font_size = 64
+[node name="Instruction" type="Label3D" parent="SortingSign" unique_id=1037715537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
 pixel_size = 0.0035
 modulate = Color(0.93, 0.98, 1, 1)
+text = "SPRINGBOARD TO THE NEXT ROOF"
+font_size = 64
 outline_size = 5
 
-[node name="SpringboardFinal" parent="." instance=ExtResource("ac")]
-position = Vector3(4, 4.15, -152.55)
+[node name="SpringboardFinal" parent="." unique_id=27026090 instance=ExtResource("ac")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.15, -152.55)
 horizontal_boost = 15.0
 vertical_lift = 7.5
 
-[node name="SortingLanding" type="MeshInstance3D" parent="."]
-position = Vector3(4, 4.916, -162.32)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="SortingLanding" type="MeshInstance3D" parent="." unique_id=1270196513]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.916, -162.32)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="Checkpoint5" parent="." instance=ExtResource("checkpoint")]
-position = Vector3(4, 4.9, -171)
-checkpoint_index = 5
+[node name="SortingHopperWest" type="StaticBody3D" parent="." unique_id=1434066609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 6.05, -179)
 
-[node name="SortingHopperWest" type="StaticBody3D" parent="."]
-position = Vector3(-0.65, 6.05, -179)
-
-[node name="Collision" type="CollisionShape3D" parent="SortingHopperWest"]
+[node name="Collision" type="CollisionShape3D" parent="SortingHopperWest" unique_id=481629362]
 shape = SubResource("Shape_Hopper")
 
-[node name="Mesh" type="MeshInstance3D" parent="SortingHopperWest"]
+[node name="Mesh" type="MeshInstance3D" parent="SortingHopperWest" unique_id=450099110]
 mesh = SubResource("Mesh_Hopper")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="SortingHopperEast" type="StaticBody3D" parent="."]
-position = Vector3(8.65, 6.05, -179)
+[node name="SortingHopperEast" type="StaticBody3D" parent="." unique_id=1136680098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.65, 6.05, -179)
 
-[node name="Collision" type="CollisionShape3D" parent="SortingHopperEast"]
+[node name="Collision" type="CollisionShape3D" parent="SortingHopperEast" unique_id=1253347471]
 shape = SubResource("Shape_Hopper")
 
-[node name="Mesh" type="MeshInstance3D" parent="SortingHopperEast"]
+[node name="Mesh" type="MeshInstance3D" parent="SortingHopperEast" unique_id=538340728]
 mesh = SubResource("Mesh_Hopper")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="FinalGapSign" type="StaticBody3D" parent="."]
-position = Vector3(0.3, 6.05, -187)
+[node name="FinalGapSign" type="StaticBody3D" parent="." unique_id=1905914497]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 6.05, -187)
 
-[node name="Collision" type="CollisionShape3D" parent="FinalGapSign"]
+[node name="Collision" type="CollisionShape3D" parent="FinalGapSign" unique_id=2044070932]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="FinalGapSign"]
+[node name="Mesh" type="MeshInstance3D" parent="FinalGapSign" unique_id=1031345999]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="FinalGapSign"]
-position = Vector3(0, 0.41, 0.132)
+[node name="Title" type="Label3D" parent="FinalGapSign" unique_id=150764251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
 text = "06  CRANE ROOF"
 font_size = 64
-pixel_size = 0.0048
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="FinalGapSign"]
-position = Vector3(0, -0.07, 0.132)
+[node name="Instruction" type="Label3D" parent="FinalGapSign" unique_id=1826329932]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
 text = "SPRINT TO THE EDGE"
 font_size = 64
-pixel_size = 0.0035
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="FinalGapTakeoff" type="MeshInstance3D" parent="."]
-position = Vector3(4, 4.916, -189.69)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="FinalGapTakeoff" type="MeshInstance3D" parent="." unique_id=1011110317]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.916, -189.69)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="FinalGapLanding" type="MeshInstance3D" parent="."]
-position = Vector3(4, 5.166, -194.8)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="FinalGapLanding" type="MeshInstance3D" parent="." unique_id=513190189]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 5.166, -194.8)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="Checkpoint6" parent="." instance=ExtResource("checkpoint")]
-position = Vector3(4, 5.15, -205)
-checkpoint_index = 6
+[node name="Checkpoint4" parent="." unique_id=1767446315 instance=ExtResource("checkpoint")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 5.15, -205)
+checkpoint_index = 4
 
-[node name="BridgeSign" type="StaticBody3D" parent="."]
-position = Vector3(-0.5, 6.3, -219.5)
+[node name="BridgeSign" type="StaticBody3D" parent="." unique_id=224885975]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 6.3, -219.5)
 
-[node name="Collision" type="CollisionShape3D" parent="BridgeSign"]
+[node name="Collision" type="CollisionShape3D" parent="BridgeSign" unique_id=80155856]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="BridgeSign"]
+[node name="Mesh" type="MeshInstance3D" parent="BridgeSign" unique_id=1194226083]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="BridgeSign"]
-position = Vector3(0, 0.41, 0.132)
+[node name="Title" type="Label3D" parent="BridgeSign" unique_id=229797552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
 text = "07  CRANE BRIDGE"
 font_size = 64
-pixel_size = 0.0048
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="BridgeSign"]
-position = Vector3(0, -0.07, 0.132)
+[node name="Instruction" type="Label3D" parent="BridgeSign" unique_id=1775587813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
+pixel_size = 0.0035
+modulate = Color(0.93, 0.98, 1, 1)
 text = "STAY ON THE CYAN TRACK"
 font_size = 64
-pixel_size = 0.0035
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="BridgeLeftGuide" type="MeshInstance3D" parent="."]
-position = Vector3(3.08, 5.166, -230)
-mesh = SubResource("Mesh_BridgeRail")
+[node name="BridgeLeftGuide" type="MeshInstance3D" parent="." unique_id=1399667051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.08, 5.166, -230)
 cast_shadow = 0
+mesh = SubResource("Mesh_BridgeRail")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="BridgeRightGuide" type="MeshInstance3D" parent="."]
-position = Vector3(4.92, 5.166, -230)
-mesh = SubResource("Mesh_BridgeRail")
+[node name="BridgeRightGuide" type="MeshInstance3D" parent="." unique_id=773735311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.92, 5.166, -230)
 cast_shadow = 0
+mesh = SubResource("Mesh_BridgeRail")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="BagCrane" parent="." instance=ExtResource("bag")]
-position = Vector3(4, 6.07, -241)
+[node name="BagCrane" parent="." unique_id=1293869907 instance=ExtResource("bag")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 6.07, -241)
 
-[node name="FreightTurnSign" type="StaticBody3D" parent="."]
-position = Vector3(4, 6.3, -255.6)
+[node name="FreightTurnSign" type="StaticBody3D" parent="." unique_id=1955901109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 6.3, -255.6)
 
-[node name="Collision" type="CollisionShape3D" parent="FreightTurnSign"]
+[node name="Collision" type="CollisionShape3D" parent="FreightTurnSign" unique_id=74372613]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="FreightTurnSign"]
+[node name="Mesh" type="MeshInstance3D" parent="FreightTurnSign" unique_id=2029020145]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="FreightTurnSign"]
-position = Vector3(0, 0.41, 0.132)
+[node name="Title" type="Label3D" parent="FreightTurnSign" unique_id=1604995212]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
+pixel_size = 0.0048
+modulate = Color(0.93, 0.98, 1, 1)
 text = "08  TURN RIGHT"
 font_size = 64
-pixel_size = 0.0048
-modulate = Color(0.93, 0.98, 1, 1)
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="FreightTurnSign"]
-position = Vector3(0, -0.07, 0.132)
-text = "JUMP TO THE FREIGHT HALL"
-font_size = 64
+[node name="Instruction" type="Label3D" parent="FreightTurnSign" unique_id=1834069527]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
 pixel_size = 0.0035
 modulate = Color(0.93, 0.98, 1, 1)
+text = "JUMP TO THE FREIGHT HALL"
+font_size = 64
 outline_size = 5
 
-[node name="FreightTakeoff" type="MeshInstance3D" parent="."]
-position = Vector3(11.69, 5.166, -251)
-rotation_degrees = Vector3(0, -90, 0)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="FreightTakeoff" type="MeshInstance3D" parent="." unique_id=350221692]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 11.69, 5.166, -251)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="FreightLanding" type="MeshInstance3D" parent="."]
-position = Vector3(17.02, 5.316, -251)
-rotation_degrees = Vector3(0, -90, 0)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="FreightLanding" type="MeshInstance3D" parent="." unique_id=22145977]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 17.02, 5.316, -251)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="Checkpoint7" parent="." instance=ExtResource("checkpoint")]
-position = Vector3(21, 5.3, -251)
-rotation_degrees = Vector3(0, -90, 0)
-checkpoint_index = 7
+[node name="Checkpoint5" parent="." unique_id=1463713686 instance=ExtResource("checkpoint")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 21, 5.3, -251)
+checkpoint_index = 5
 
-[node name="VentDuctSlide3" parent="." instance=ExtResource("duct")]
-position = Vector3(34, 5.3, -251)
-rotation_degrees = Vector3(0, -90, 0)
+[node name="VentDuctSlide3" parent="." unique_id=186807382 instance=ExtResource("duct")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 34, 5.3, -251)
 
-[node name="ACUnitFreightVault" parent="." instance=ExtResource("ac")]
-position = Vector3(51, 5.3, -251)
-rotation_degrees = Vector3(0, -90, 0)
-springboard_enabled = false
+[node name="FoundryJumpSign" type="StaticBody3D" parent="." unique_id=1168493296]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 62.7, 6.45, -255.4)
 
-[node name="FoundryJumpSign" type="StaticBody3D" parent="."]
-position = Vector3(62.7, 6.45, -255.4)
-rotation_degrees = Vector3(0, -90, 0)
-
-[node name="Collision" type="CollisionShape3D" parent="FoundryJumpSign"]
+[node name="Collision" type="CollisionShape3D" parent="FoundryJumpSign" unique_id=1134691383]
 shape = SubResource("Shape_Sign")
 
-[node name="Mesh" type="MeshInstance3D" parent="FoundryJumpSign"]
+[node name="Mesh" type="MeshInstance3D" parent="FoundryJumpSign" unique_id=1438522947]
 mesh = SubResource("Mesh_Sign")
 surface_material_override/0 = SubResource("Graphite")
 
-[node name="Title" type="Label3D" parent="FoundryJumpSign"]
-position = Vector3(0, 0.41, 0.132)
-text = "09  FOUNDRY EXIT"
-font_size = 64
+[node name="Title" type="Label3D" parent="FoundryJumpSign" unique_id=1743214720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0.132)
 pixel_size = 0.0048
 modulate = Color(0.93, 0.98, 1, 1)
+text = "09  FOUNDRY EXIT"
+font_size = 64
 outline_size = 5
 
-[node name="Instruction" type="Label3D" parent="FoundryJumpSign"]
-position = Vector3(0, -0.07, 0.132)
-text = "SPRINT-JUMP EAST"
-font_size = 64
+[node name="Instruction" type="Label3D" parent="FoundryJumpSign" unique_id=921095652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.132)
 pixel_size = 0.0035
 modulate = Color(0.93, 0.98, 1, 1)
+text = "SPRINT-JUMP EAST"
+font_size = 64
 outline_size = 5
 
-[node name="FoundryTakeoff" type="MeshInstance3D" parent="."]
-position = Vector3(65.69, 5.316, -251)
-rotation_degrees = Vector3(0, -90, 0)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="FoundryTakeoff" type="MeshInstance3D" parent="." unique_id=440986526]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 65.69, 5.316, -251)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="FoundryLanding" type="MeshInstance3D" parent="."]
-position = Vector3(70.83, 5.666, -251)
-rotation_degrees = Vector3(0, -90, 0)
-mesh = SubResource("Mesh_EdgeStripe")
+[node name="FoundryLanding" type="MeshInstance3D" parent="." unique_id=1849105356]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 70.83, 5.666, -251)
 cast_shadow = 0
+mesh = SubResource("Mesh_EdgeStripe")
 surface_material_override/0 = SubResource("RouteLight")
 
-[node name="BagFoundry" parent="." instance=ExtResource("bag")]
-position = Vector3(77, 6.56, -251)
+[node name="BagFoundry" parent="." unique_id=1282990047 instance=ExtResource("bag")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77, 6.56, -251)
 
-[node name="ExtractionDoor" parent="." instance=ExtResource("exit")]
-position = Vector3(84.5, 5.65, -251)
-rotation_degrees = Vector3(0, -90, 0)
+[node name="ExtractionDoor" parent="." unique_id=1458731091 instance=ExtResource("exit")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 84.5, 5.65, -251)
 
-[node name="SkylineBldg01" type="MeshInstance3D" parent="."]
-position = Vector3(-18, -15.5, -202)
+[node name="SkylineBldg01" type="MeshInstance3D" parent="." unique_id=684473983]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, -15.5, -202)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg01")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg02" type="MeshInstance3D" parent="."]
-position = Vector3(26, -15, -214)
+[node name="SkylineBldg02" type="MeshInstance3D" parent="." unique_id=1744922409]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, -15, -214)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg02")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg03" type="MeshInstance3D" parent="."]
-position = Vector3(50, -10.5, -217)
+[node name="SkylineBldg03" type="MeshInstance3D" parent="." unique_id=1202322958]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, -10.5, -217)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg03")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg04" type="MeshInstance3D" parent="."]
-position = Vector3(74, -14.5, -229)
+[node name="SkylineBldg04" type="MeshInstance3D" parent="." unique_id=638608302]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, -14.5, -229)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg04")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg05" type="MeshInstance3D" parent="."]
-position = Vector3(99, -8.5, -224)
+[node name="SkylineBldg05" type="MeshInstance3D" parent="." unique_id=1805832086]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 99, -8.5, -224)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg05")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg06" type="MeshInstance3D" parent="."]
-position = Vector3(116, -12.5, -250)
+[node name="SkylineBldg06" type="MeshInstance3D" parent="." unique_id=256085477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 116, -12.5, -250)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg06")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg07" type="MeshInstance3D" parent="."]
-position = Vector3(94, -10, -281)
+[node name="SkylineBldg07" type="MeshInstance3D" parent="." unique_id=1175270659]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, -10, -281)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg07")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg08" type="MeshInstance3D" parent="."]
-position = Vector3(65, -14.5, -276)
+[node name="SkylineBldg08" type="MeshInstance3D" parent="." unique_id=573387056]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, -14.5, -276)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg08")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg09" type="MeshInstance3D" parent="."]
-position = Vector3(49, -9, -288)
+[node name="SkylineBldg09" type="MeshInstance3D" parent="." unique_id=69019247]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, -9, -288)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg09")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg10" type="MeshInstance3D" parent="."]
-position = Vector3(25, -16.5, -281)
+[node name="SkylineBldg10" type="MeshInstance3D" parent="." unique_id=1258846210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, -16.5, -281)
+cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg10")
-cast_shadow = 0
 surface_material_override/0 = SubResource("Ceramic")
 
-[node name="SkylineBldg11" type="MeshInstance3D" parent="."]
-position = Vector3(-17, -13, -269)
-mesh = SubResource("Mesh_SkylineBldg11")
+[node name="SkylineBldg11" type="MeshInstance3D" parent="." unique_id=1027636837]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, -13, -269)
 cast_shadow = 0
+mesh = SubResource("Mesh_SkylineBldg11")
 surface_material_override/0 = SubResource("Ceramic")
