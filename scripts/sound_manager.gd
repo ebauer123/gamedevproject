@@ -61,29 +61,24 @@ func _build_banks() -> void:
 
 func _scan_dir(dir_path: String, include: Array, exclude: Array) -> Array[String]:
 	var out: Array[String] = []
-	var da := DirAccess.open(dir_path)
-	if da == null:
-		push_warning("SoundManager: cannot open folder " + dir_path)
-		return out
-	da.list_dir_begin()
-	var f := da.get_next()
-	while f != "":
-		if not da.current_is_dir() and f.get_extension().to_lower() in ["mp3", "wav", "ogg"]:
-			var low := f.to_lower()
-			var ok := include.is_empty()
-			for s in include:
-				if low.contains((s as String).to_lower()):
-					ok = true
-					break
-			if ok:
-				for s in exclude:
-					if low.contains((s as String).to_lower()):
-						ok = false
-						break
-			if ok:
-				out.append(dir_path.path_join(f))
-		f = da.get_next()
-	da.list_dir_end()
+	for file_name in ResourceLoader.list_directory(dir_path):
+		if file_name.ends_with("/") or file_name.get_extension().to_lower() not in ["mp3", "wav", "ogg"]:
+			continue
+		var lower_name := file_name.to_lower()
+		var included := include.is_empty()
+		for pattern: String in include:
+			if lower_name.contains(pattern.to_lower()):
+				included = true
+				break
+		if not included:
+			continue
+		var excluded := false
+		for pattern: String in exclude:
+			if lower_name.contains(pattern.to_lower()):
+				excluded = true
+				break
+		if not excluded:
+			out.append(dir_path.path_join(file_name))
 	out.sort()
 	return out
 
