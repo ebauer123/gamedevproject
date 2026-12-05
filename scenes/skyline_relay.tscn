@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://3kwwbfavp56d"]
 
 [ext_resource type="PackedScene" path="res://scenes/directional_portal_wall.tscn" id="5_cjmlv"]
-[ext_resource type="PackedScene" path="res://scenes/ac_unit.tscn" id="ac"]
+[ext_resource type="PackedScene" uid="uid://b8t7dil0qdamu" path="res://scenes/ac_unit.tscn" id="ac"]
 [ext_resource type="PackedScene" path="res://art/rooftop_art.tscn" id="art"]
 [ext_resource type="PackedScene" path="res://scenes/collectible.tscn" id="bag"]
 [ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="checkpoint"]
@@ -307,7 +307,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.2, -55)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.11, -55)
 
 [node name="VentDuctSlide1" parent="." unique_id=291539256 instance=ExtResource("duct")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 5.2, -61)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1748364, 5.2, -61)
 
 [node name="SecondRelaySign" type="StaticBody3D" parent="." unique_id=248378124]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.05, 6.35, -70.3)
@@ -454,7 +454,7 @@ outline_size = 5
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 7.9, -181)
 
 [node name="DirectionalPortalWall6" parent="." unique_id=149870574 instance=ExtResource("5_cjmlv")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 41, 10.2, -172)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 37.5, 10.2, -172)
 
 [node name="ReceiverThreeTurn" type="MeshInstance3D" parent="." unique_id=73585387]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 10.216, -176.5)
@@ -508,7 +508,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 10.2, -208)
 checkpoint_index = 3
 
 [node name="BagLift" parent="." unique_id=680206694 instance=ExtResource("bag")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.4, 11.1, -215)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.542236, 11.1, -215)
 
 [node name="LiftSign" type="StaticBody3D" parent="." unique_id=2072237767]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.8, 11.35, -233.2)
