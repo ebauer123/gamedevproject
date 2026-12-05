@@ -1,6 +1,6 @@
 class_name DirectionalPortalWall
 extends StaticBody3D
-## The entire wall is a target. The marked face owns the opening and its outward normal.
+## The entire wall is a target and only one side opens the portal.
 
 const AMBER := Color(0.99, 0.76, 0.39)
 

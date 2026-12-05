@@ -1,7 +1,7 @@
 extends Area3D
 
 # Checkpoint Trigger
-# Activates when player touches it, updates spawn point, turns from amber to bright cyan.
+# Activates when player comes in contact with it, updates spawn point, color turns from amber to bright cyan.
 
 @export var checkpoint_index: int = 1
 

@@ -1,7 +1,7 @@
 extends Area3D
 
 # Finish Goal / Victory Portal
-# Reaching this marks the completion of the parkour course!
+# Reaching this marks the completion of the level.
 
 @onready var portal_ring: MeshInstance3D = get_node_or_null("PortalRing") as MeshInstance3D
 var is_finished: bool = false

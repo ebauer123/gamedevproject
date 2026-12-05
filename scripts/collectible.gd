@@ -1,7 +1,6 @@
 extends Area3D
 
-# Collectible Parkour Token / Coin
-# Rewards daring parkour routes and lines.
+# Collectible - Runner's Bag
 
 @onready var mesh: MeshInstance3D = $MeshInstance3D
 var initial_y: float = 0.0
