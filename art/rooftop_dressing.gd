@@ -336,28 +336,60 @@ func _slide_lighting() -> void:
 			_block(gate, "Clearance guide", Vector3(x, 0.016, 1.48), Vector3(0.052, 0.018, 2.47), rose, false)
 
 func _wallrun_gap() -> void:
-	var wall := level.get_node_or_null("WallrunPanelRight") as Node3D
-	if wall == null:
-		return
-	_replace_finish(wall, {"Safety pink optics": cold_light, "Safety magenta": gate_metal,
-		"Warm ceramic cladding": ceramic, "Tread rubber": night_tile})
-	var collision := wall.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if collision == null or not collision.shape is BoxShape3D:
-		return
-	var half_size := (collision.shape as BoxShape3D).size * 0.5
-	var x := collision.position.x - half_size.x - 0.018
-	var length := half_size.z * 2.0
-	for y in [0.53, 2.02, 3.79]:
-		_block(wall, "Wall-run light track", Vector3(x, y, 0), Vector3(0.040, 0.061, length - 0.24), cold_light, false)
-	for z in [-4.75, -2.38, 0.0, 2.38, 4.75]:
-		_block(wall, "Backed porcelain segment", Vector3(x + 0.024, 2.25, z),
-			Vector3(0.039, 1.39, 2.20), ceramic)
-	for z in [-5.25, 0.0, 5.25]:
-		_beam(wall, "Gap support strut", Vector3(2.95, -0.53, z), Vector3(0.26, 4.95, z),
-			Vector2(0.72, 0.67), ceramic)
-	_block(wall, "Support spine", Vector3(2.92, -0.54, 0), Vector3(0.72, 0.64, length), graphite)
-	for z in [-4.88, 3.34]:
-		_block(wall, "High façade wings", Vector3(4.66, 2.0, z), Vector3(2.59, 14.0, 2.36), deck)
+	var walls := level.find_children("*", "Node3D", true, false)
+	for node in walls:
+		var wall := node as Node3D
+		if wall == null:
+			continue
+
+		# 1. Apply the proper materials/textures to EVERY wallrun panel
+		_replace_finish(wall, {
+			"Safety pink optics": cold_light,
+			"Safety magenta": gate_metal,
+			"Warm ceramic cladding": ceramic,
+			"Tread rubber": night_tile
+		})
+
+		# 2. Determine which side the support structure belongs on
+		var name_lower := wall.name.to_lower()
+		var side := 0.0
+		if name_lower.contains("right"):
+			side = 1.0   # Playable face on -X, supports behind on +X
+		elif name_lower.contains("left"):
+			side = -1.0  # Playable face on +X, supports behind on -X
+		else:
+			continue     # Skip freestanding panels that don't specify Left/Right
+
+		var collision := wall.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if collision == null or not collision.shape is BoxShape3D:
+			continue
+
+		var half_size := (collision.shape as BoxShape3D).size * 0.5
+		var length := half_size.z * 2.0
+
+		# Playable face X (flipped using -side)
+		var face_x := collision.position.x - (side * (half_size.x + 0.018))
+
+		for y in [0.53, 2.02, 3.79]:
+			_block(wall, "Wall-run light track", Vector3(face_x, y, 0),
+				Vector3(0.040, 0.061, length - 0.24), cold_light, false)
+
+		for z in [-4.75, -2.38, 0.0, 2.38, 4.75]:
+			_block(wall, "Backed porcelain segment", Vector3(face_x + (side * 0.024), 2.25, z),
+				Vector3(0.039, 1.39, 2.20), ceramic)
+
+		# Support structure behind the wall (flipped using side)
+		for z in [-5.25, 0.0, 5.25]:
+			_beam(wall, "Gap support strut", Vector3(side * 2.95, -0.53, z),
+				Vector3(side * 0.26, 4.95, z), Vector2(0.72, 0.67), ceramic)
+
+		_block(wall, "Support spine", Vector3(side * 2.92, -0.54, 0),
+			Vector3(0.72, 0.64, length), graphite)
+
+		for z in [-4.88, 3.34]:
+			_block(wall, "High façade wings", Vector3(side * 4.66, 2.0, z),
+				Vector3(2.59, 14.0, 2.36), deck)
+
 
 func _boost_structure() -> void:
 	var pad := level.get_node_or_null("SpringboardFinal") as Node3D

@@ -144,7 +144,7 @@ func _replace(parent: Node3D, art_scene: PackedScene, previous_meshes: Array[Str
 	_place(art_scene, parent, &"ArtModel")
 
 func _replace_props() -> void:
-	for node in level.get_children():
+	for node in level.find_children("*", "Node3D", true, false):
 		if not node is Node3D:
 			continue
 		var name_text: String = node.name
@@ -166,7 +166,7 @@ func _replace_props() -> void:
 		elif name_text.begins_with("VentDuctSlide"):
 			_replace(node, SLIDE_GATE, [&"DuctMesh", &"StripeMesh", &"LeftPillarMesh", &"RightPillarMesh"])
 			_label(node, "SLIDE", Vector3(0, 1.83, 0.667), 0.0045)
-		elif name_text == "WallrunPanelRight":
+		elif name_text.to_lower().contains("wallrunpanel"):
 			_replace(node, WALL_RUN, [&"FrameMesh", &"PanelMesh"])
 		elif name_text == "BalancePipe1":
 			_replace(node, BALANCE_RAIL, [&"PipeMesh", &"MountStart", &"MountEnd"])
