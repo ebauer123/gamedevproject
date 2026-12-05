@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://ngeovvyulymo" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="4_ckpt"]
-[ext_resource type="PackedScene" path="res://scenes/ac_unit.tscn" id="5_ac"]
+[ext_resource type="PackedScene" uid="uid://b8t7dil0qdamu" path="res://scenes/ac_unit.tscn" id="5_ac"]
 [ext_resource type="PackedScene" path="res://scenes/vent_duct.tscn" id="6_duct"]
 [ext_resource type="PackedScene" path="res://scenes/balance_pipe.tscn" id="7_pipe"]
 [ext_resource type="PackedScene" path="res://scenes/wallrun_panel.tscn" id="8_wallrun"]
