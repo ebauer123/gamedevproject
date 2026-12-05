@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://xypvraj8oym6"]
 
-[ext_resource type="PackedScene" path="res://scenes/ac_unit.tscn" id="ac"]
+[ext_resource type="PackedScene" uid="uid://b8t7dil0qdamu" path="res://scenes/ac_unit.tscn" id="ac"]
 [ext_resource type="PackedScene" path="res://art/rooftop_art.tscn" id="art"]
 [ext_resource type="PackedScene" path="res://scenes/collectible.tscn" id="bag"]
 [ext_resource type="PackedScene" path="res://scenes/checkpoint.tscn" id="checkpoint"]
