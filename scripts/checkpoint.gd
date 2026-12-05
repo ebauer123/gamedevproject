@@ -46,7 +46,7 @@ func _on_body_entered(body: Node3D) -> void:
 		
 		var sm = get_node_or_null("/root/SoundManager")
 		if sm:
-			sm.play("checkpoint")
+			sm.play("checkpoint", 1.0, -9.0)
 			
 		var gm = get_node_or_null("/root/GameManager")
 		if gm:

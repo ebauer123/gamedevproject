@@ -200,9 +200,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -78)
 [node name="WallrunPanelRight" parent="." unique_id=1913044838 instance=ExtResource("6_hu44a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.008, -63.055946)
 
-[node name="WallrunPanelLeft" parent="." unique_id=1090976262 instance=ExtResource("6_hu44a")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3581886, 22.582119, -65.32844)
-
 [node name="Checkpoint" parent="." unique_id=1542815120 instance=ExtResource("7_0cr88")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -48)
 

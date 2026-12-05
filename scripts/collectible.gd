@@ -18,7 +18,7 @@ func _on_body_entered(body: Node3D) -> void:
 	if body is CharacterBody3D:
 		var sm = get_node_or_null("/root/SoundManager")
 		if sm:
-			sm.play("coin", randf_range(0.95, 1.1))
+			sm.play("coin", randf_range(0.95, 1.1), -2.0)
 		var gm = get_node_or_null("/root/GameManager")
 		if gm:
 			gm.register_coin()

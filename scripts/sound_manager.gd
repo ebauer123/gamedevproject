@@ -31,6 +31,7 @@ const FILE_BANKS: Dictionary = {
 	"springboard": {"dirs": ["res://sfxs/Jumping"]},
 	"grab":        {"dirs": ["res://sfxs/Hand Contact Sound"], "max_seconds": 0.6, "volume_db": 3.0},
 	"mantle":      {"dirs": ["res://sfxs/Hand Contact Sound"], "max_seconds": 1.0, "volume_db": 3.0},
+	"victory":     {"dirs": ["res://sfxs/Victory"], "volume_db": 2.0},
 }
 
 var players: Array[AudioStreamPlayer] = []

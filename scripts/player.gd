@@ -675,7 +675,7 @@ func _handle_landing() -> void:
 
 func _process_footsteps(delta: float, speed: float, sound_override: String = "") -> void:
 	step_distance_accum += speed * delta
-	var step_interval := 3.25 if speed > jog_speed else 2.7
+	var step_interval := 3.26 if speed > jog_speed else 2.7
 	if step_distance_accum >= step_interval:
 		step_distance_accum -= step_interval
 		var sm = get_node_or_null("/root/SoundManager")

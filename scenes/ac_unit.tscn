@@ -1,6 +1,6 @@
-[gd_scene load_steps=8 format=3 uid="uid://ac_unit_springboard_001"]
+[gd_scene format=3 uid="uid://b8t7dil0qdamu"]
 
-[ext_resource type="Script" path="res://scripts/ac_unit.gd" id="1_ac"]
+[ext_resource type="Script" uid="uid://btuk40bej6rx7" path="res://scripts/ac_unit.gd" id="1_ac"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
 size = Vector3(2, 1.1, 1.4)
@@ -26,27 +26,27 @@ emission_energy_multiplier = 0.5
 [sub_resource type="BoxShape3D" id="BoxShape3D_trigger"]
 size = Vector3(1.8, 0.3, 1.2)
 
-[node name="ACUnit" type="StaticBody3D"]
+[node name="ACUnit" type="StaticBody3D" unique_id=1280005604]
 script = ExtResource("1_ac")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=32012612]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("BoxShape3D_body")
 
-[node name="BodyMesh" type="MeshInstance3D" parent="."]
+[node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=1864731285]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 mesh = SubResource("BoxMesh_body")
 surface_material_override/0 = SubResource("Mat_body")
 
-[node name="PadMesh" type="MeshInstance3D" parent="."]
+[node name="PadMesh" type="MeshInstance3D" parent="." unique_id=361493824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
 mesh = SubResource("BoxMesh_pad")
 surface_material_override/0 = SubResource("Mat_pad")
 
-[node name="TriggerArea" type="Area3D" parent="."]
+[node name="TriggerArea" type="Area3D" parent="." unique_id=726460094]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 collision_layer = 4
 collision_mask = 2
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="TriggerArea"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TriggerArea" unique_id=625140811]
 shape = SubResource("BoxShape3D_trigger")

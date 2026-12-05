@@ -20,7 +20,7 @@ func _on_body_entered(body: Node3D) -> void:
 		is_finished = true
 		var sm = get_node_or_null("/root/SoundManager")
 		if sm:
-			sm.play("victory", 1.0, 3.0)
+			sm.play("victory", 1.0, -9.0)
 		var gm = get_node_or_null("/root/GameManager")
 		if gm:
 			gm.complete_game()

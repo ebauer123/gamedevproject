@@ -19,9 +19,10 @@ func set_values(velocity: float, momentum: float) -> void:
 		flow = next_flow
 		queue_redraw()
 
-func _legend(font: Font, where: Vector2, text: String, scale: int, color: Color) -> void:
-	draw_string(font, where + Vector2(1, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, scale, SHADOW)
-	draw_string(font, where, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, scale, color)
+func _legend(font: Font, where: Vector2, text: String, font_size: int, color: Color) -> void:
+	draw_string(font, where + Vector2(1, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, SHADOW)
+	draw_string(font, where, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
+
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
