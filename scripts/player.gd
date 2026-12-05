@@ -363,7 +363,7 @@ func _state_wallrun_horizontal(delta: float) -> void:
 	var vertical_speed := maxf(velocity.y - gravity * 0.22 * delta, -2.5)
 	velocity = wallrun_direction * wallrun_speed + Vector3.UP * vertical_speed
 	move_and_slide()
-	_process_footsteps(delta, wallrun_speed, "wallrun_step")
+	_process_wallrun_footsteps(delta, wallrun_speed, "wallrun_step")
 
 	if is_on_floor():
 		_end_wallrun()
@@ -675,9 +675,20 @@ func _handle_landing() -> void:
 
 func _process_footsteps(delta: float, speed: float, sound_override: String = "") -> void:
 	step_distance_accum += speed * delta
+	var step_interval := 3.26 if speed > jog_speed else 2.7
+	if step_distance_accum >= step_interval:
+		step_distance_accum -= step_interval
+		var sm = get_node_or_null("/root/SoundManager")
+		if sm:
+			# Walking uses the gentle footstep bank, running uses the harder-hitting one.
+			var bank := sound_override if not sound_override.is_empty() else ("run_step" if speed > jog_speed else "step")
+			sm.play(bank, randf_range(0.95, 1.05), -4.0)
+			
+func _process_wallrun_footsteps(delta: float, speed: float, sound_override: String = "") -> void:
+	step_distance_accum += speed * delta
 	var step_interval := 1.8 if speed > jog_speed else 1.3
 	if step_distance_accum >= step_interval:
-		step_distance_accum = 0.0
+		step_distance_accum -= step_interval
 		var sm = get_node_or_null("/root/SoundManager")
 		if sm:
 			# Walking uses the gentle footstep bank, running uses the harder-hitting one.

@@ -1,7 +1,7 @@
 extends Area3D
 
-# Boost Pad / Speed Ring
-# Launches the player forward with an explosive surge of speed.
+# Boost Pad
+# Launches the player forward at a high speed.
 
 @export var boost_speed: float = 24.0
 

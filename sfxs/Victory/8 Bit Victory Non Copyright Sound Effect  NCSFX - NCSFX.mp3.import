@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://igf6gsg3nyau"
+path="res://.godot/imported/8 Bit Victory Non Copyright Sound Effect  NCSFX - NCSFX.mp3-487e62f88b9cfae5b5659308531b4cdf.mp3str"
+
+[deps]
+
+source_file="res://sfxs/Victory/8 Bit Victory Non Copyright Sound Effect  NCSFX - NCSFX.mp3"
+dest_files=["res://.godot/imported/8 Bit Victory Non Copyright Sound Effect  NCSFX - NCSFX.mp3-487e62f88b9cfae5b5659308531b4cdf.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

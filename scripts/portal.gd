@@ -127,10 +127,10 @@ static func facing_yaw(direction: Vector3) -> float:
 	return atan2(-direction.x, -direction.z)
 
 
-## Velocity a traveller leaves the exit opening with, given the velocity they
+## The velocity that the player leaves the exit opening with, given the velocity they
 ## entered at and the wall normal they came through. Entering along
 ## -entry_normal leaves along +exit_normal at the same speed, which is what makes
-## the pair read as one continuous corridor.
+## the portal pair read as one continuous corridor.
 static func exit_velocity(velocity: Vector3, entry_normal: Vector3, exit_normal: Vector3) -> Vector3:
 	var out := velocity.rotated(Vector3.UP, travel_yaw(entry_normal, exit_normal))
 	var outward := out.dot(exit_normal)
@@ -187,7 +187,7 @@ func _travel(body: CharacterBody3D) -> void:
 		body.velocity = out_velocity
 	var sm := get_node_or_null("/root/SoundManager")
 	if sm:
-		sm.play("boost", 1.15, -3.0)
+		sm.play("portal_exit", 1.0, -12.0)
 
 
 func _exit_is_clear(body: CharacterBody3D, arrival: Transform3D, normal: Vector3) -> bool:

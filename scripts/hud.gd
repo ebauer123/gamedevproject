@@ -123,9 +123,10 @@ func _on_quit_pressed() -> void:
 func _on_time_updated(seconds: float) -> void:
 	if not timer_label:
 		return
-	var mins = int(seconds) / 60
-	var secs = int(seconds) % 60
-	var millis = int((seconds - int(seconds)) * 100)
+	var total_secs := int(seconds)
+	var mins := int(total_secs / 60.0)
+	var secs := total_secs % 60
+	var millis := int((seconds - total_secs) * 100)
 	timer_label.text = "%02d:%02d.%02d" % [mins, secs, millis]
 
 func _on_checkpoint_reached(idx: int, total: int) -> void:
@@ -137,9 +138,10 @@ func _on_coin_collected(curr: int, total: int) -> void:
 		token_label.text = "Bags: %d / %d" % [curr, total]
 
 func _on_game_completed(final_time: float, coins: int, max_coins: int, deaths: int) -> void:
-	var mins = int(final_time) / 60
-	var secs = int(final_time) % 60
-	var millis = int((final_time - int(final_time)) * 100)
+	var total_secs := int(final_time)
+	var mins := int(total_secs / 60.0)
+	var secs := total_secs % 60
+	var millis := int((final_time - total_secs) * 100)
 	if victory_time:
 		victory_time.text = "Time: %02d:%02d.%02d" % [mins, secs, millis]
 	if victory_tokens:

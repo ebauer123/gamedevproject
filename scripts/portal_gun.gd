@@ -83,7 +83,10 @@ func cast(color: Portal.EndColor = Portal.EndColor.CYAN) -> bool:
 			or absf(normal.y) > max_surface_slope \
 			or surface == null or not surface.is_in_group(SURFACE_GROUP) \
 			or (not change_color and (overlaps_other or not _surface_fits(hit, wall != null))):
-		_play_sound(0.55, -7.0)
+		var sm := get_node_or_null("/root/SoundManager")
+		if sm:
+			#sm.play("boost", 0.55, -7.0)
+			sm.play("portal_invalid", 1.0, -12.0)
 		_cooldown_left = cast_cooldown
 		return false
 
@@ -100,7 +103,8 @@ func _finish_cast(portal: Portal, wall: DirectionalPortalWall) -> bool:
 	var view_model := player.get_node_or_null("RunnerVisuals")
 	if view_model != null:
 		view_model.play_cast_preview(portal.resolved_field_color())
-	_play_sound(1.4, -5.0)
+	var sfx := "portal_cyan" if portal.end_color == Portal.EndColor.CYAN else "portal_magenta"
+	_play_sound(sfx, 1.0, -12.0)
 	_cooldown_left = cast_cooldown
 	return true
 
@@ -214,7 +218,7 @@ func _update_wall_cue(wall: DirectionalPortalWall, portal: Portal) -> void:
 		_directional_walls.erase(portal)
 
 
-func _play_sound(pitch: float, volume: float) -> void:
+func _play_sound(sound_name: String, pitch: float, volume: float) -> void:
 	var sm := get_node_or_null("/root/SoundManager")
 	if sm:
-		sm.play("boost", pitch, volume)
+		sm.play(sound_name, pitch, volume)

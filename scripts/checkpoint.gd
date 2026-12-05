@@ -1,7 +1,7 @@
 extends Area3D
 
 # Checkpoint Trigger
-# Activates when player touches it, updates spawn point, turns from amber to bright cyan.
+# Activates when player comes in contact with it, updates spawn point, color turns from amber to bright cyan.
 
 @export var checkpoint_index: int = 1
 
@@ -46,7 +46,7 @@ func _on_body_entered(body: Node3D) -> void:
 		
 		var sm = get_node_or_null("/root/SoundManager")
 		if sm:
-			sm.play("checkpoint")
+			sm.play("checkpoint", 1.0, -15.0)
 			
 		var gm = get_node_or_null("/root/GameManager")
 		if gm:
