@@ -827,3 +827,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -2.5, -404)
 cast_shadow = 0
 mesh = SubResource("Mesh_SkylineBldg19")
 surface_material_override/0 = SubResource("Ceramic")
+
+[node name="DirectionalPortalWall7" parent="." unique_id=1419796084 instance=ExtResource("6_cnr2m")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -38, 23, -100)
+
+[node name="DirectionalPortalWall8" parent="." unique_id=205587969 instance=ExtResource("6_cnr2m")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 39, 27.2, -180)
